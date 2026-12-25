@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solstice Reach — Open World Expedition</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="viewport" aria-label="Solstice Reach 3D open world game"></canvas>
+
+  <!-- Minimal diegetic HUD layer -->
+  <div id="hud" class="hud">
+    <!-- Top-Left: Active Expedition Task & Region -->
+    <section id="quest-panel" class="glass-card quest-panel" aria-label="Expedition Objective">
+      <div class="quest-eyebrow">
+        <span id="region-name" class="region-badge">LANTERN HARBOR</span>
+        <span id="clock-pill" class="clock-pill">08:40 · MORNING</span>
+      </div>
+      <h1 class="quest-title">
+        <span class="beacon-dot"></span>
+        <span id="quest-heading">Rekindle the Solstice Beacons</span>
+        <span id="beacon-count" class="quest-count">0 / 5</span>
+      </h1>
+      <p id="quest-detail" class="quest-detail">Follow the coastal route to Solstice Lighthouse · 310m E</p>
+      <div class="quest-stats">
+        <span id="relic-counter" class="stat-chip">✦ Relics 0 / 18</span>
+        <span id="mode-chip" class="stat-chip mode-foot">On Foot</span>
+        <span id="distance-chip" class="stat-chip">Route 310m</span>
+      </div>
+    </section>
+
+    <!-- Top-Center: Horizon Compass Strip -->
+    <div id="compass-wrap" class="compass-wrap" aria-label="Navigation Compass">
+      <canvas id="compass-canvas" width="440" height="44"></canvas>
+      <div id="compass-target-label" class="compass-target-label">SOLSTICE LIGHTHOUSE · 310m</div>
+    </div>
+
+    <!-- Top-Right: Topographic Relief Minimap -->
+    <div id="minimap-wrap" class="minimap-wrap" aria-label="Topographic Minimap">
+      <canvas id="minimap-canvas" width="210" height="210"></canvas>
+      <div class="minimap-footer">
+        <span id="coords-label">118W · 148S</span>
+        <span class="key-hint-mini">[M] Map</span>
+      </div>
+    </div>
+
+    <!-- Center-Top Discovery Toast -->
+    <div id="banner-toast" class="banner-toast hidden" role="status" aria-live="polite">
+      <div id="banner-sub" class="banner-sub">REGION DISCOVERED</div>
+      <div id="banner-main" class="banner-main">EMERALD HIGHLANDS</div>
+    </div>
+
+    <!-- Lower-Center Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <span class="keycap" id="interact-key">E</span>
+      <span id="interact-text">Board Zephyr Rover</span>
+    </div>
+
+    <!-- Bottom-Left: Subtle Title & Controls Strip -->
+    <div id="controls-bar" class="controls-bar">
+      <span class="brand-mark">SOLSTICE REACH</span>
+      <span class="ctrl-sep">·</span>
+      <span><b>WASD</b> Move</span>
+      <span><b>Shift</b> Sprint / Boost</span>
+      <span><b>Space</b> Jump / Glide</span>
+      <span><b>E</b> Vehicle / Beacon</span>
+      <span><b>M</b> World Map</span>
+      <span><b>T</b> Time</span>
+      <span><b>V</b> Call Rover</span>
+    </div>
+
+    <!-- Bottom-Right: Speedometer / Stamina / Boost Telemetry -->
+    <div id="telemetry-panel" class="glass-card telemetry-panel">
+      <div class="telemetry-row">
+        <span id="speed-value" class="speed-value">0</span>
+        <span id="speed-unit" class="speed-unit">KM/H</span>
+      </div>
+      <div class="meter-track">
+        <div id="energy-bar" class="meter-fill"></div>
+      </div>
+      <div id="energy-label" class="meter-label">WIND STAMINA</div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Interactive Cartographic World Map Overlay -->
+  <div id="map-overlay" class="map-overlay hidden" role="dialog" aria-label="Cartographic World Map">
+    <div class="map-frame">
+      <header class="map-header">
+        <div>
+          <div class="map-kicker">SOLSTICE REACH · TOPOGRAPHIC EXPEDITION CHART</div>
+          <h2 class="map-title">Charted Archipelago &amp; Beacon Network</h2>
+        </div>
+        <div class="map-header-stats">
+          <span id="map-beacons-stat" class="map-pill gold">Beacons 0 / 5</span>
+          <span id="map-relics-stat" class="map-pill">Sun-Relics 0 / 18</span>
+          <span id="map-regions-stat" class="map-pill">Landmarks 1 / 6</span>
+          <button id="map-close-btn" class="map-btn" type="button">Close [M]</button>
+        </div>
+      </header>
+      <div class="map-body">
+        <div class="map-canvas-shell">
+          <canvas id="worldmap-canvas" width="760" height="540"></canvas>
+          <div class="map-click-hint">Click anywhere on the map to plot a custom navigation route · Right-click to clear pin</div>
+        </div>
+        <aside class="map-sidebar">
+          <div class="sidebar-section">
+            <h3>Active Route</h3>
+            <div id="map-route-info" class="route-summary">Following coastal road to Solstice Lighthouse</div>
+            <div class="route-actions">
+              <button id="map-clear-pin" class="map-btn secondary" type="button">Clear Pin</button>
+              <button id="map-fast-travel" class="map-btn primary" type="button">Fast Travel [F]</button>
+            </div>
+          </div>
+          <div class="sidebar-section">
+            <h3>Landmarks &amp; Beacons</h3>
+            <ul id="map-landmark-list" class="landmark-list"></ul>
+          </div>
+          <div class="sidebar-section legend-section">
+            <h3>Map Legend</h3>
+            <div class="legend-grid">
+              <span><i class="leg-dot player"></i> Explorer</span>
+              <span><i class="leg-dot rover"></i> Zephyr Rover</span>
+              <span><i class="leg-dot skiff"></i> Tide Skiff</span>
+              <span><i class="leg-dot lit"></i> Kindled Beacon</span>
+              <span><i class="leg-dot unlit"></i> Unlit Beacon</span>
+              <span><i class="leg-dot route"></i> Plotted Route</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Intro Launch Ribbon (dismissed on click/key) -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">OPEN-WORLD 3D EXPEDITION</div>
+      <h1 class="title-logo">SOLSTICE REACH</h1>
+      <p class="title-sub">Cross sunlit highlands, ancient viaducts, and turquoise coves on foot, by Zephyr Rover, Tide Skiff, and wind-glider to rekindle five ancient solar beacons.</p>
+      <div class="title-actions">
+        <button id="start-btn" class="start-btn" type="button">Begin Expedition</button>
+        <span class="title-hint">Drag mouse or lock pointer to look · WASD to move · E for vehicles</span>
+      </div>
+    </div>
+  </div>
+
+  <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
