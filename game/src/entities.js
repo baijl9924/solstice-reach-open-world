@@ -61,59 +61,123 @@ export function createTravelerMeshes() {
 
 export function createRoverMeshes() {
   const chassis = new MeshBuilder();
-  const teal = [0.16, 0.56, 0.6];
+  const teal = [0.15, 0.54, 0.59];
+  const tealDark = [0.1, 0.38, 0.44];
   const cream = [0.95, 0.91, 0.82];
-  const brass = [0.88, 0.68, 0.28];
-  const vermilion = [0.86, 0.26, 0.2];
-  const iron = [0.18, 0.22, 0.27];
-  const leather = [0.56, 0.35, 0.2];
+  const brass = [0.86, 0.67, 0.29];
+  const vermilion = [0.85, 0.26, 0.2];
+  const iron = [0.16, 0.19, 0.24];
+  const leather = [0.54, 0.33, 0.19];
+  const glass = [0.58, 0.84, 0.92];
 
-  // Lower armored skid plate & suspension rails
-  chassis.addBox(0, 0.78, 0, 2.15, 0.44, 4.35, iron);
-  // Sculpted main body hull (cream & teal two-tone)
-  chassis.addBox(0, 1.22, -0.1, 2.25, 0.68, 4.1, teal);
-  chassis.addTiltedBox(0, 1.48, 1.45, 1.95, 0.42, 1.45, cream, 0, 0.18);
-  // Wide flared wheel fenders
-  for (const sx of [-1.18, 1.18]) {
-    chassis.addBox(sx, 1.18, 1.38, 0.48, 0.22, 1.35, brass);
-    chassis.addBox(sx, 1.18, -1.38, 0.48, 0.22, 1.35, brass);
+  // Lower armored skid plate, suspension arms & side running boards
+  chassis.addBox(0, 0.74, 0, 2.05, 0.4, 4.35, iron);
+  for (const sx of [-1.22, 1.22]) {
+    chassis.addBox(sx, 0.72, 0, 0.34, 0.14, 1.85, iron);
+    // Sculpted arched wheel-well fenders (front & rear)
+    for (const sz of [1.4, -1.4]) {
+      chassis.addBox(sx, 1.38, sz, 0.56, 0.16, 1.12, brass);
+      chassis.addTiltedBox(sx, 1.22, sz + 0.62, 0.54, 0.16, 0.44, tealDark, 0, 0.65);
+      chassis.addTiltedBox(sx, 1.22, sz - 0.62, 0.54, 0.16, 0.44, tealDark, 0, -0.65);
+    }
   }
-  // Open cockpit & driver bucket seat + steering column
-  chassis.addBox(0, 1.35, -0.15, 1.45, 0.36, 1.35, [0.12, 0.16, 0.21]);
-  chassis.addBox(0, 1.75, -0.58, 1.15, 0.92, 0.28, leather);
-  chassis.addBox(0, 1.72, 0.48, 0.14, 0.6, 0.14, iron);
-  // Tubular brass roll-cage & windshield visor
-  for (const sx of [-0.94, 0.94]) {
-    chassis.addTiltedBox(sx, 2.02, 0.52, 0.12, 1.15, 0.12, brass, 0, -0.35);
-    chassis.addBox(sx, 2.02, -0.95, 0.12, 1.18, 0.12, brass);
-    chassis.addBox(sx, 2.52, -0.3, 0.12, 0.12, 1.55, brass);
+
+  // Sculpted two-tone main body hull & sloped hood nose
+  chassis.addBox(0, 1.18, -0.1, 2.18, 0.64, 4.05, teal);
+  chassis.addBox(0, 1.02, -0.1, 2.24, 0.16, 3.85, cream);
+  chassis.addTiltedBox(0, 1.46, 1.48, 1.88, 0.38, 1.48, cream, 0, 0.19);
+  chassis.addBox(0, 1.14, 2.16, 1.68, 0.42, 0.16, iron); // Front radiator grille
+  // Open cockpit, leather bucket seat, dashboard & steering wheel
+  chassis.addBox(0, 1.35, -0.12, 1.48, 0.34, 1.4, [0.12, 0.15, 0.2]);
+  chassis.addBox(0, 1.75, -0.6, 1.18, 0.92, 0.26, leather);
+  chassis.addBox(0, 1.66, 0.54, 1.42, 0.24, 0.34, iron);
+  // Slanted tinted expedition windshield & brass tubular roll-cage
+  chassis.addTiltedBox(0, 2.02, 0.52, 1.66, 0.76, 0.08, glass, 0, -0.35, 0, 0.12);
+  for (const sx of [-0.92, 0.92]) {
+    chassis.addTiltedBox(sx, 2.02, 0.52, 0.11, 1.16, 0.11, brass, 0, -0.35);
+    chassis.addBox(sx, 2.02, -0.96, 0.11, 1.18, 0.11, brass);
+    chassis.addBox(sx, 2.52, -0.3, 0.11, 0.11, 1.56, brass);
   }
-  chassis.addBox(0, 2.52, 0.38, 1.96, 0.14, 0.18, brass);
-  chassis.addBox(0, 2.52, -0.95, 1.96, 0.14, 0.18, brass);
-  // Roof expedition pack & twin rear aero wind-fins
-  chassis.addBox(0, 2.68, -0.45, 1.45, 0.34, 0.95, vermilion);
-  chassis.addTiltedBox(-0.82, 1.88, -1.92, 0.12, 0.95, 1.1, vermilion, 0, -0.25);
-  chassis.addTiltedBox(0.82, 1.88, -1.92, 0.12, 0.95, 1.1, vermilion, 0, -0.25);
-  // Twin glowing brass headlamps & rear boost thruster ports
-  for (const sx of [-0.72, 0.72]) {
-    chassis.addCylinder(sx, 1.32, 2.15, 0.24, 0.24, 0.22, 8, [1.0, 0.92, 0.62], 1.7);
-    chassis.addBox(sx, 1.16, -2.14, 0.48, 0.32, 0.24, [1.0, 0.45, 0.22], 0, 1.3);
+  chassis.addBox(0, 2.52, 0.38, 1.94, 0.13, 0.16, brass);
+  chassis.addBox(0, 2.52, -0.96, 1.94, 0.13, 0.16, brass);
+  // Roof luggage rack with strapped crimson canvas pack & rolled bedroll
+  chassis.addBox(0, 2.68, -0.45, 1.42, 0.32, 0.92, vermilion);
+  chassis.addCylinder(0, 2.62, 0.14, 0.14, 0.14, 1.28, 7, cream);
+  // Swept twin rear aerodynamic stabilizer fins & dual glowing boost exhaust pipes
+  chassis.addTiltedBox(-0.82, 1.82, -1.9, 0.11, 0.86, 1.05, vermilion, 0, -0.24);
+  chassis.addTiltedBox(0.82, 1.82, -1.9, 0.11, 0.86, 1.05, vermilion, 0, -0.24);
+  for (const sx of [-0.62, 0.62]) {
+    // Brass headlamp housing + warm glowing lens
+    chassis.addBox(sx, 1.32, 2.06, 0.42, 0.36, 0.34, brass);
+    chassis.addBox(sx, 1.32, 2.24, 0.32, 0.26, 0.1, [1.0, 0.93, 0.66], 0, 1.85);
+    // Rear glowing exhaust ports + tail lamps
+    chassis.addBox(sx, 1.24, -2.14, 0.44, 0.22, 0.16, [1.0, 0.34, 0.18], 0, 1.35);
+    chassis.addBox(sx * 0.72, 0.86, -2.18, 0.28, 0.24, 0.36, iron);
+    chassis.addBox(sx * 0.72, 0.86, -2.35, 0.2, 0.16, 0.08, [1.0, 0.72, 0.32], 0, 1.65);
   }
   // Front brass bull-bar bumper
-  chassis.addBox(0, 0.98, 2.32, 2.1, 0.22, 0.24, brass);
+  chassis.addBox(0, 0.96, 2.34, 2.05, 0.2, 0.22, brass);
 
-  // Off-road chunky wheel with brass hubcap (oriented along X axle)
+  // Sculpted off-road tire: dark charcoal rubber tread with raised lugs, beveled sidewalls,
+  // recessed dark-steel rim dish, and 6-spoke burnished brass alloy hub!
   const wheel = new MeshBuilder();
-  const segs = 12;
-  const rOut = 0.68, halfW = 0.26;
+  const segs = 16;
+  const rTread = 0.68, rSide = 0.61, rRim = 0.41, rHub = 0.16;
+  const hwTread = 0.25, hwSide = 0.29, hwRim = 0.21;
+  const rubberDark = [0.13, 0.15, 0.18];
+  const rubberSide = [0.19, 0.21, 0.25];
+  const rimDark = [0.11, 0.13, 0.17];
+
   for (let i = 0; i < segs; i++) {
     const a0 = (i / segs) * Math.PI * 2;
     const a1 = ((i + 1) / segs) * Math.PI * 2;
-    const y0 = Math.cos(a0) * rOut, z0 = Math.sin(a0) * rOut;
-    const y1 = Math.cos(a1) * rOut, z1 = Math.sin(a1) * rOut;
-    wheel.addQuad([-halfW, y0, z0], [-halfW, y1, z1], [halfW, y1, z1], [halfW, y0, z0], [0.16, 0.18, 0.22]);
-    wheel.addTri([halfW, 0, 0], [halfW, y0, z0], [halfW, y1, z1], i % 2 === 0 ? brass : [0.24, 0.27, 0.32]);
-    wheel.addTri([-halfW, 0, 0], [-halfW, y1, z1], [-halfW, y0, z0], i % 2 === 0 ? brass : [0.24, 0.27, 0.32]);
+    const c0 = Math.cos(a0), s0 = Math.sin(a0);
+    const c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+    // Main outer tire tread barrel
+    wheel.addQuad([-hwTread, c0 * rTread, s0 * rTread], [-hwTread, c1 * rTread, s1 * rTread], [hwTread, c1 * rTread, s1 * rTread], [hwTread, c0 * rTread, s0 * rTread], rubberDark);
+
+    // Subtle raised rubber tread lugs around the tire
+    if (i % 2 === 0) {
+      const am = 0.5 * (a0 + a1);
+      const rLug = rTread + 0.04;
+      const cm = Math.cos(am), sm = Math.sin(am);
+      wheel.addTiltedBox(0, cm * rLug, sm * rLug, hwTread * 1.85, 0.07, 0.16, [0.1, 0.11, 0.14], 0, -am, 0);
+    }
+
+    // Both left & right beveled tire sidewalls + recessed dark rim wall
+    for (const side of [-1, 1]) {
+      const xT = side * hwTread, xS = side * hwSide, xR = side * hwRim;
+      const q = (p0, p1, p2, p3, col) => side > 0 ? wheel.addQuad(p0, p1, p2, p3, col) : wheel.addQuad(p0, p3, p2, p1, col);
+      // Tread bevel to sidewall shoulder
+      q([xT, c0 * rTread, s0 * rTread], [xT, c1 * rTread, s1 * rTread], [xS, c1 * rSide, s1 * rSide], [xS, c0 * rSide, s0 * rSide], rubberSide);
+      // Sidewall rubber ring down to rim lip
+      q([xS, c0 * rSide, s0 * rSide], [xS, c1 * rSide, s1 * rSide], [xS, c1 * rRim, s1 * rRim], [xS, c0 * rRim, s0 * rRim], rubberSide);
+      // Recessed dish step inward to dark alloy rim face
+      q([xS, c0 * rRim, s0 * rRim], [xS, c1 * rRim, s1 * rRim], [xR, c1 * rRim, s1 * rRim], [xR, c0 * rRim, s0 * rRim], brass);
+      // Dark recessed inner rim backing plate
+      if (side > 0) {
+        wheel.addTri([xR, 0, 0], [xR, c0 * rRim, s0 * rRim], [xR, c1 * rRim, s1 * rRim], rimDark);
+      } else {
+        wheel.addTri([xR, 0, 0], [xR, c1 * rRim, s1 * rRim], [xR, c0 * rRim, s0 * rRim], rimDark);
+      }
+      // Outer protruding brass hub center cap
+      const xCap = side * (hwRim + 0.06);
+      if (side > 0) {
+        wheel.addTri([xCap, 0, 0], [xR, c0 * rHub, s0 * rHub], [xR, c1 * rHub, s1 * rHub], brass);
+      } else {
+        wheel.addTri([xCap, 0, 0], [xR, c1 * rHub, s1 * rHub], [xR, c0 * rHub, s0 * rHub], brass);
+      }
+    }
+  }
+
+  // 6 sculpted recessed brass alloy spokes on both wheel faces
+  for (let sp = 0; sp < 6; sp++) {
+    const a = (sp / 6) * Math.PI * 2;
+    const midR = 0.26;
+    for (const side of [-1, 1]) {
+      wheel.addTiltedBox(side * (hwRim + 0.02), Math.cos(a) * midR, Math.sin(a) * midR, 0.05, 0.34, 0.075, brass, 0, -a, 0);
+    }
   }
 
   return { chassis: chassis.build(), wheel: wheel.build() };
@@ -121,30 +185,84 @@ export function createRoverMeshes() {
 
 export function createSkiffMesh() {
   const mb = new MeshBuilder();
-  const cedar = [0.56, 0.34, 0.2];
-  const cream = [0.96, 0.93, 0.84];
-  const vermilion = [0.86, 0.26, 0.2];
-  const teal = [0.16, 0.56, 0.6];
+  const cedar = [0.54, 0.32, 0.18];
+  const oakDeck = [0.74, 0.56, 0.36];
+  const cream = [0.97, 0.94, 0.85];
+  const vermilion = [0.86, 0.25, 0.2];
+  const gold = [0.92, 0.72, 0.28];
+  const teal = [0.14, 0.52, 0.58];
   const brass = [0.88, 0.68, 0.28];
+  const rope = [0.34, 0.24, 0.16];
 
-  // Sleek tapered hull
-  mb.addBox(0, 0.42, 0, 2.2, 0.85, 5.2, cedar);
-  mb.addBox(0, 0.88, -0.1, 2.38, 0.22, 5.3, teal);
-  // Pointed wooden bow prow & brass ornament
-  mb.addTiltedBox(0, 0.62, 3.25, 1.45, 0.72, 1.7, cedar, 0, -0.22);
-  mb.addCylinder(0, 1.0, 4.05, 0.12, 0.05, 0.95, 6, brass);
-  // Outrigger cross-beams & side stabilizing pontoon
-  mb.addBox(1.55, 0.78, 0.8, 3.0, 0.16, 0.18, cedar);
-  mb.addBox(1.55, 0.78, -1.0, 3.0, 0.16, 0.18, cedar);
-  mb.addBox(2.85, 0.35, -0.1, 0.62, 0.55, 4.2, cream);
-  mb.addBox(2.85, 0.66, -0.1, 0.68, 0.14, 4.25, vermilion);
-  // Tall wooden mast + billowing painted lateen sail
-  mb.addCylinder(0, 0.8, 0.4, 0.14, 0.09, 7.6, 7, cedar);
-  mb.addTiltedBox(0, 4.5, -0.75, 0.16, 5.8, 3.8, cream, 0.1, -0.14, 0.08);
-  mb.addTiltedBox(0.02, 5.6, -0.65, 0.19, 1.45, 2.9, vermilion, 0.1, -0.14, 0.08);
-  // Warm stern lantern
-  mb.addCylinder(0, 0.9, -2.55, 0.1, 0.08, 1.5, 5, brass);
-  mb.addBox(0, 2.38, -2.55, 0.42, 0.52, 0.42, [1.0, 0.86, 0.46], 0, 1.4);
+  // Sculpted tapered wooden boat hull (narrow pointed bow, full beam amidships, tapered stern)
+  const hullStations = [
+    { z: -2.8, w: 0.72, yBot: 0.12, yTop: 0.96 },
+    { z: -1.6, w: 1.15, yBot: -0.05, yTop: 0.9 },
+    { z: 0.4,  w: 1.24, yBot: -0.08, yTop: 0.92 },
+    { z: 2.1,  w: 0.92, yBot: 0.02, yTop: 1.02 },
+    { z: 3.65, w: 0.16, yBot: 0.35, yTop: 1.26 },
+  ];
+  for (let i = 0; i < hullStations.length - 1; i++) {
+    const a = hullStations[i], b = hullStations[i + 1];
+    // Starboard & port cedar hull planking + teal upper gunwale stripe
+    mb.addQuad([a.w * 0.72, a.yBot, a.z], [b.w * 0.72, b.yBot, b.z], [b.w, b.yTop - 0.18, b.z], [a.w, a.yTop - 0.18, a.z], cedar);
+    mb.addQuad([-b.w * 0.72, b.yBot, b.z], [-a.w * 0.72, a.yBot, a.z], [-a.w, a.yTop - 0.18, a.z], [-b.w, b.yTop - 0.18, b.z], cedar);
+    mb.addQuad([a.w, a.yTop - 0.18, a.z], [b.w, b.yTop - 0.18, b.z], [b.w * 1.04, b.yTop, b.z], [a.w * 1.04, a.yTop, a.z], teal);
+    mb.addQuad([-b.w, b.yTop - 0.18, b.z], [-a.w, a.yTop - 0.18, a.z], [-a.w * 1.04, a.yTop, a.z], [-b.w * 1.04, b.yTop, b.z], teal);
+    // Warm honey-oak planked deck
+    mb.addQuad([-a.w * 0.92, a.yTop - 0.12, a.z], [a.w * 0.92, a.yTop - 0.12, a.z], [b.w * 0.92, b.yTop - 0.12, b.z], [-b.w * 0.92, b.yTop - 0.12, b.z], oakDeck);
+  }
+  // Transom stern board, rudder, wooden bench & brass prow finial
+  mb.addBox(0, 0.56, -2.82, 1.44, 0.78, 0.18, cedar);
+  mb.addBox(0, 0.25, -3.1, 0.14, 0.95, 0.58, cedar);
+  mb.addBox(0, 0.92, -0.8, 1.85, 0.14, 0.48, cedar);
+  mb.addTiltedBox(0, 1.35, 3.85, 0.16, 0.16, 0.9, brass, 0, -0.35);
+
+  // Curved outrigger cross-booms & tapered side pontoon
+  mb.addBox(1.58, 0.84, 0.85, 2.95, 0.15, 0.17, cedar);
+  mb.addBox(1.58, 0.84, -0.95, 2.95, 0.15, 0.17, cedar);
+  mb.addBox(2.9, 0.36, -0.05, 0.58, 0.48, 4.1, cream);
+  mb.addTiltedBox(2.9, 0.45, 2.25, 0.42, 0.38, 0.85, cream, 0, -0.2);
+  mb.addBox(2.9, 0.64, -0.05, 0.62, 0.12, 4.15, vermilion);
+
+  // Tall wooden mast, gaff boom, rigging stays & fluttering crimson masthead wind pennant
+  mb.addCylinder(0, 0.78, 0.55, 0.14, 0.085, 8.2, 8, cedar);
+  mb.addTiltedBox(0.05, 1.95, -1.1, 0.12, 0.12, 3.85, cedar, 0.08, -0.04); // Lower boom
+  mb.addTiltedBox(0.18, 7.65, -0.55, 0.1, 0.1, 2.95, cedar, 0.1, 0.36);   // Upper gaff spar
+  // Diagonal forestay & backstay lines
+  mb.addTiltedBox(0, 4.8, 2.1, 0.04, 7.6, 0.04, rope, 0, -0.4);
+  mb.addTiltedBox(0, 4.8, -1.0, 0.04, 7.5, 0.04, rope, 0, 0.42);
+  // Fluttering vermilion masthead pennant
+  mb.addTri([0, 8.95, 0.55], [0.22, 8.65, -1.35], [0, 8.35, 0.55], vermilion);
+  mb.addTri([0, 8.35, 0.55], [0.22, 8.65, -1.35], [0, 8.95, 0.55], vermilion);
+
+  // Gracefully curved, wind-bellied multi-segment billowing canvas sail (6x5 curved cloth mesh!)
+  const cols = 6, rows = 5;
+  const sailPt = (u, v) => {
+    // u = 0 (luff at mast) .. 1 (leech trailing aft), v = 0 (foot) .. 1 (head)
+    const chord = 3.9 - v * 1.45;
+    const z = 0.48 - u * chord;
+    const y = 2.0 + v * (5.95 - u * 0.72) + Math.sin(u * Math.PI) * 0.14;
+    // Smooth aerodynamic wind belly curving gently to port/starboard
+    const belly = Math.sin(u * Math.PI) * (0.28 + 0.72 * Math.sin(v * Math.PI)) * 0.92 + u * 0.24;
+    return [belly, y, z];
+  };
+  for (let r = 0; r < rows; r++) {
+    const v0 = r / rows, v1 = (r + 1) / rows;
+    const col = r === 3 ? vermilion : r === 2 ? gold : cream;
+    for (let c = 0; c < cols; c++) {
+      const u0 = c / cols, u1 = (c + 1) / cols;
+      const p00 = sailPt(u0, v0), p10 = sailPt(u1, v0), p11 = sailPt(u1, v1), p01 = sailPt(u0, v1);
+      // Double-sided curved cloth so both windward and leeward camera views shade crisply
+      mb.addQuad(p00, p10, p11, p01, col);
+      mb.addQuad(p00, p01, p11, p10, col);
+    }
+  }
+
+  // Sculpted brass stern lantern post + warm glowing amber lamp
+  mb.addCylinder(0, 0.9, -2.62, 0.09, 0.07, 1.65, 6, brass);
+  mb.addBox(0, 2.52, -2.62, 0.42, 0.52, 0.42, [1.0, 0.88, 0.48], 0, 1.55);
+  mb.addCone(0, 2.78, -2.62, 0.34, 0.28, 6, brass);
 
   return mb.build();
 }
@@ -347,22 +465,37 @@ export function stepActors(actors, input, camYaw, dt, emitParticle) {
       rover.boost = Math.min(ROVER_CFG.maxBoost, rover.boost + 18 * dt);
     }
 
-    // Tire dust or water splash trails!
+    // Tire dust plumes + warm golden boost exhaust sparks!
     if (emitParticle && Math.abs(rover.speed) > 5.5) {
       const rx = Math.cos(rover.yaw), rz = -Math.sin(rover.yaw);
       const isWet = gY < 0.35;
-      for (const side of [-1.05, 1.05]) {
-        if (Math.random() < 0.65) {
+      for (const side of [-1.08, 1.08]) {
+        if (Math.random() < 0.82) {
           emitParticle(
-            rover.x - fx * 1.85 + rx * side,
-            rover.y + 0.35,
-            rover.z - fz * 1.85 + rz * side,
-            -fx * 2.4 + (Math.random() - 0.5) * 1.4,
-            isWet ? 2.2 + Math.random() * 1.4 : 0.9 + Math.random() * 0.9,
-            -fz * 2.4 + (Math.random() - 0.5) * 1.4,
-            isWet ? [0.88, 0.97, 1.0] : boosting ? [0.98, 0.86, 0.62] : [0.88, 0.82, 0.68],
-            isWet ? 0.5 : 0.58,
-            0.48 + Math.random() * 0.28,
+            rover.x - fx * 1.95 + rx * side,
+            rover.y + 0.45,
+            rover.z - fz * 1.95 + rz * side,
+            -fx * 3.0 + (Math.random() - 0.5) * 1.5,
+            isWet ? 2.2 + Math.random() * 1.4 : 1.25 + Math.random() * 1.1,
+            -fz * 3.0 + (Math.random() - 0.5) * 1.5,
+            isWet ? [0.88, 0.97, 1.0] : [0.9, 0.83, 0.68],
+            isWet ? 0.55 : 0.78,
+            0.68 + Math.random() * 0.36,
+          );
+        }
+      }
+      if (boosting && Math.random() < 0.9) {
+        for (const side of [-0.45, 0.45]) {
+          emitParticle(
+            rover.x - fx * 2.35 + rx * side,
+            rover.y + 0.88,
+            rover.z - fz * 2.35 + rz * side,
+            -fx * 6.5 + (Math.random() - 0.5) * 0.9,
+            0.5 + Math.random() * 0.7,
+            -fz * 6.5 + (Math.random() - 0.5) * 0.9,
+            [1.0, 0.76, 0.34],
+            0.42,
+            0.34 + Math.random() * 0.18,
           );
         }
       }

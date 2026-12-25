@@ -28,13 +28,15 @@ vec3 applyAerialFog(vec3 colorLin, vec3 worldPos, vec3 camPos, vec3 fogColorSrgb
   vec3 viewVec = worldPos - camPos;
   float dist = length(viewVec);
   vec3 viewDir = viewVec / max(dist, 0.0001);
-  float heightFalloff = exp(-max(worldPos.y, 0.0) * 0.011);
-  float fogAmt = 1.0 - exp(-max(dist - 42.0, 0.0) * 0.00072 * (0.65 + 0.55 * heightFalloff));
-  fogAmt = clamp(fogAmt, 0.0, 0.62);
-  float sunScatter = pow(max(dot(viewDir, normalize(sunDir)), 0.0), 7.0);
+  float heightFalloff = exp(-max(worldPos.y, 0.0) * 0.0105);
+  float nearFog = 1.0 - exp(-max(dist - 46.0, 0.0) * 0.00068 * (0.65 + 0.55 * heightFalloff));
+  // Smooth far-horizon fade so distant ocean & skyline melt seamlessly into the glowing sky dome
+  float horizonFade = smoothstep(380.0, 820.0, dist);
+  float fogAmt = clamp(max(nearFog * 0.64, horizonFade * 0.94), 0.0, 0.96);
+  float sunScatter = pow(max(dot(viewDir, normalize(sunDir)), 0.0), 6.0);
   vec3 fogLin = toLinear(fogColorSrgb);
   vec3 sunLin = toLinear(sunColorSrgb);
-  vec3 finalFog = mix(fogLin, sunLin * 1.15, sunScatter * 0.32);
+  vec3 finalFog = mix(fogLin, sunLin * 1.18, sunScatter * 0.36);
   return mix(colorLin, finalFog, fogAmt);
 }
 
@@ -252,10 +254,11 @@ void main() {
   // Biome base albedo palette
   vec3 sandDry = mix(vec3(0.86, 0.78, 0.56), vec3(0.79, 0.69, 0.48), dFine);
   vec3 sandWet = vec3(0.46, 0.42, 0.34);
-  vec3 grassSun = mix(vec3(0.24, 0.55, 0.22), vec3(0.39, 0.64, 0.24), dMacro * 0.7 + dFine * 0.3);
-  vec3 grassPine = mix(vec3(0.16, 0.38, 0.21), vec3(0.24, 0.46, 0.25), dFine);
+  vec3 grassSun = mix(vec3(0.22, 0.54, 0.21), vec3(0.38, 0.63, 0.23), dMacro * 0.68 + dFine * 0.32);
+  vec3 grassPine = mix(vec3(0.15, 0.38, 0.20), vec3(0.24, 0.47, 0.24), dFine);
   vec3 canyonFloor = mix(vec3(0.80, 0.47, 0.28), vec3(0.68, 0.36, 0.22), dFine);
-  vec3 rockCoastal = mix(vec3(0.56, 0.55, 0.50), vec3(0.72, 0.68, 0.60), strata);
+  vec3 rockCoastal = mix(vec3(0.36, 0.35, 0.31), vec3(0.55, 0.50, 0.42), strata * 0.72 + dFine * 0.28);
+  rockCoastal = mix(rockCoastal, vec3(0.26, 0.42, 0.22), smoothstep(0.55, 0.85, N.y) * 0.42);
   vec3 rockCanyon = mix(vec3(0.72, 0.37, 0.24), vec3(0.86, 0.56, 0.36), strata);
   vec3 snowCol = mix(vec3(0.88, 0.92, 0.97), vec3(0.97, 0.98, 1.0), dFine);
 
@@ -481,38 +484,42 @@ void main() {
   vec3 L = normalize(uSunDir);
   vec3 V = normalize(uCamPos - vWorldPos);
 
-  // Two scrolling wave octaves for crisp animated normal ripples
+  // Three scrolling wave octaves for crisp animated ripples & sparkling micro-glints
   vec2 p1 = vWorldPos.xz * 0.14 + vec2(uTime * 0.32, uTime * 0.21);
-  vec2 p2 = vWorldPos.xz * 0.31 - vec2(uTime * 0.24, -uTime * 0.35);
+  vec2 p2 = vWorldPos.xz * 0.34 - vec2(uTime * 0.24, -uTime * 0.35);
+  vec2 p3 = vWorldPos.xz * 0.72 + vec2(-uTime * 0.42, uTime * 0.28);
   float n1 = wNoise(p1) - 0.5;
   float n2 = wNoise(p2) - 0.5;
-  float n3 = wNoise(p1 * 1.7 + vec2(3.1, 1.4)) - 0.5;
-  vec3 N = normalize(vec3((n1 + n2 * 0.7) * 0.24, 1.0, (n2 - n3 * 0.7) * 0.24));
+  float n3 = wNoise(p3) - 0.5;
+  vec3 N = normalize(vec3((n1 + n2 * 0.7 + n3 * 0.35) * 0.26, 1.0, (n2 - n3 * 0.75 + n1 * 0.3) * 0.26));
 
   // Depth-based crystal turquoise shallow -> rich sapphire deep ocean (linear space)
-  float depthT = clamp(vDepth / 10.0, 0.0, 1.0);
-  vec3 shallowCol = toLinear(vec3(0.08, 0.68, 0.69));
-  vec3 deepCol = toLinear(vec3(0.03, 0.19, 0.42));
+  float depthT = clamp(vDepth / 10.5, 0.0, 1.0);
+  vec3 shallowCol = toLinear(vec3(0.07, 0.68, 0.70));
+  vec3 deepCol = toLinear(vec3(0.03, 0.18, 0.42));
   vec3 waterBody = mix(shallowCol, deepCol, pow(depthT, 0.62));
 
-  // Fresnel sky reflection
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-  vec3 skyRefl = mix(toLinear(uSkyHorizon), toLinear(uSkyZenith), 0.46);
-  vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.72 + 0.08, 0.0, 0.82));
+  // Rich Fresnel sky & sunset reflection gradient
+  float ndv = max(dot(N, V), 0.0);
+  float fresnel = pow(1.0 - ndv, 3.1);
+  vec3 skyRefl = mix(toLinear(uSkyZenith) * 1.05, toLinear(uSkyHorizon) * 1.12, clamp(fresnel * 0.85 + 0.22, 0.0, 1.0));
+  vec3 col = mix(waterBody, skyRefl, clamp(fresnel * 0.78 + 0.10, 0.0, 0.86));
 
-  // Sparkling solar specular glints dancing toward the sun
+  // Sparkling solar specular shimmer & dancing sun-glint highlights across the waves!
   vec3 H = normalize(L + V);
   vec3 sunLin = toLinear(uSunColor);
-  float specTight = pow(max(dot(N, H), 0.0), 150.0);
-  float specWide = pow(max(dot(N, H), 0.0), 26.0);
-  col += sunLin * (specTight * 2.2 + specWide * 0.28);
+  float specTight = pow(max(dot(N, H), 0.0), 160.0);
+  float specWide = pow(max(dot(N, H), 0.0), 22.0);
+  float waveSparkle = pow(clamp(0.5 + n2 * 0.9 + n3 * 0.95, 0.0, 1.0), 10.0) * (0.28 + 0.72 * fresnel);
+  float sunAlign = smoothstep(-0.2, 0.9, dot(normalize(vec3(-V.x, 0.0, -V.z)), normalize(vec3(L.x, 0.0, L.z))));
+  col += sunLin * (specTight * 2.6 + specWide * 0.36 + waveSparkle * (0.55 + sunAlign * 1.35));
 
   // Animated frothy white shoreline foam bands
   float shoreWave = sin(vDepth * 5.2 - uTime * 2.8 + n1 * 4.5) * 0.5 + 0.5;
-  float shoreBand = (1.0 - smoothstep(0.05, 1.45, vDepth)) * smoothstep(0.28, 0.72, shoreWave);
-  float contactFoam = 1.0 - smoothstep(0.0, 0.42, abs(vDepth));
-  float foam = clamp(shoreBand * 0.62 + contactFoam * 0.88, 0.0, 1.0);
-  col = mix(col, vec3(0.92, 0.96, 1.0), foam * 0.86);
+  float shoreBand = (1.0 - smoothstep(0.05, 1.55, vDepth)) * smoothstep(0.26, 0.72, shoreWave);
+  float contactFoam = 1.0 - smoothstep(0.0, 0.46, abs(vDepth));
+  float foam = clamp(shoreBand * 0.65 + contactFoam * 0.9, 0.0, 1.0);
+  col = mix(col, vec3(0.94, 0.97, 1.0), foam * 0.88);
 
   col = applyAerialFog(col, vWorldPos, uCamPos, uFogColor, uSunDir, uSunColor);
   col = pow(acesToneMap(col * 1.12), vec3(1.0 / 2.2));

@@ -12,6 +12,7 @@ import {
   mat4Ortho,
   mat4Perspective,
   mat4TRS,
+  smoothstep,
   vec3Norm,
 } from './math.js';
 import {
@@ -186,11 +187,109 @@ function buildFxPrimitives() {
     }
   }
 
+  // 5. Soft tapered volumetric twin Fresnel lighthouse light cones (outer halo + warm inner core)
+  const coneVerts = [];
+  const coneIdx = [];
+  const addVolCone = (dirSign, len, rStart, rEnd, colNear, colFar, aNear) => {
+    const segsC = 14;
+    const baseV = coneVerts.length / 7;
+    for (let i = 0; i <= segsC; i++) {
+      const a = (i / segsC) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const x0 = dirSign * 2.6;
+      const x1 = dirSign * (2.6 + len * 0.42);
+      const x2 = dirSign * (2.6 + len);
+      const rMid = lerp(rStart, rEnd, 0.42);
+      coneVerts.push(x0, ca * rStart, sa * rStart, colNear[0], colNear[1], colNear[2], aNear);
+      coneVerts.push(x1, ca * rMid, sa * rMid, colFar[0], colFar[1], colFar[2], aNear * 0.34);
+      coneVerts.push(x2, ca * rEnd, sa * rEnd, colFar[0], colFar[1], colFar[2], 0.0);
+    }
+    for (let i = 0; i < segsC; i++) {
+      const k = baseV + i * 3;
+      coneIdx.push(k, k + 1, k + 3, k + 3, k + 1, k + 4);
+      coneIdx.push(k + 1, k + 2, k + 4, k + 4, k + 2, k + 5);
+    }
+  };
+  for (const s of [1, -1]) {
+    addVolCone(s, 46, 1.5, 7.6, [1.0, 0.9, 0.56], [1.0, 0.8, 0.42], 0.24);
+    addVolCone(s, 30, 0.75, 3.0, [1.0, 0.97, 0.78], [1.0, 0.9, 0.55], 0.34);
+  }
+
+  // 6. Tapered translucent white foaming V-wake ribbons trailing aft (-Z) behind the Tide Skiff
+  const wakeVerts = [];
+  const wakeIdx = [];
+  const addWakeRibbon = (sideSign, zStart, len, xStart, xEnd, halfW0, halfW1, alpha0) => {
+    const steps = 10;
+    const baseV = wakeVerts.length / 7;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const z = zStart - t * len;
+      const cx = sideSign * lerp(xStart, xEnd, Math.pow(t, 0.88));
+      const hw = lerp(halfW0, halfW1, t);
+      const fade = Math.pow(1 - t, 1.35) * alpha0;
+      const y = 0.16;
+      wakeVerts.push(cx - hw, y, z, 0.94, 0.98, 1.0, 0.0);
+      wakeVerts.push(cx, y + 0.04, z, 0.98, 0.99, 1.0, fade);
+      wakeVerts.push(cx + hw, y, z, 0.94, 0.98, 1.0, 0.0);
+    }
+    for (let i = 0; i < steps; i++) {
+      const k = baseV + i * 3;
+      wakeIdx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4);
+      wakeIdx.push(k + 1, k + 4, k + 2, k + 2, k + 4, k + 5);
+    }
+  };
+  addWakeRibbon(-1, 1.6, 26, 0.9, 5.4, 0.35, 1.35, 0.82);
+  addWakeRibbon(1, 1.6, 26, 0.9, 5.8, 0.35, 1.35, 0.82);
+  addWakeRibbon(0, -2.2, 20, 0.0, 0.0, 0.72, 2.2, 0.55); // Central stern foam wash
+  addWakeRibbon(1, 0.8, 18, 2.9, 5.2, 0.22, 0.8, 0.65);   // Outrigger pontoon wake
+
+  // 7. Cascading foaming Azure Gorge waterfall curtain + frothy plunge-pool foam ring
+  const wfVerts = [];
+  const wfIdx = [];
+  const wfSteps = 10;
+  for (let i = 0; i <= wfSteps; i++) {
+    const t = i / wfSteps;
+    const y = lerp(21.4, -0.4, t);
+    const zCurve = Math.sin(t * Math.PI * 0.5) * 4.8;
+    const w = lerp(3.4, 5.8, t);
+    const foamMix = smoothstep(0.6, 1.0, t) * 0.5 + (i % 2 === 0 ? 0.25 : 0.0);
+    const r = lerp(0.54, 0.97, foamMix);
+    const g = lerp(0.92, 0.99, foamMix);
+    const b = lerp(0.96, 1.0, foamMix);
+    const a = lerp(0.74, 0.92, t);
+    wfVerts.push(-w, y, zCurve, r, g, b, 0.15);
+    wfVerts.push(-w * 0.45, y, zCurve + 0.35, r, g, b, a);
+    wfVerts.push(w * 0.45, y, zCurve + 0.35, 0.96, 0.99, 1.0, a);
+    wfVerts.push(w, y, zCurve, r, g, b, 0.15);
+  }
+  for (let i = 0; i < wfSteps; i++) {
+    const k = i * 4;
+    for (let c = 0; c < 3; c++) {
+      wfIdx.push(k + c, k + c + 4, k + c + 1, k + c + 1, k + c + 4, k + c + 5);
+    }
+  }
+  // Frothy circular splash pool foam ring at waterfall base
+  const splashBase = wfVerts.length / 7;
+  const sSegs = 14;
+  for (let i = 0; i <= sSegs; i++) {
+    const a = (i / sSegs) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    wfVerts.push(ca * 2.2, 0.24, 5.2 + sa * 2.0, 0.96, 0.99, 1.0, 0.85);
+    wfVerts.push(ca * 7.8, 0.18, 5.2 + sa * 6.5, 0.88, 0.97, 1.0, 0.0);
+  }
+  for (let i = 0; i < sSegs; i++) {
+    const k = splashBase + i * 2;
+    wfIdx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+  }
+
   return {
     beam: { vertices: new Float32Array(beamVerts), indices: new Uint16Array(beamIdx) },
     chevron: { vertices: chevVerts, indices: chevIdx },
     relic: { vertices: relVerts, indices: relIdx },
     particle: { vertices: new Float32Array(pVerts), indices: new Uint16Array(pIdx) },
+    fresnelCone: { vertices: new Float32Array(coneVerts), indices: new Uint16Array(coneIdx) },
+    skiffWake: { vertices: new Float32Array(wakeVerts), indices: new Uint16Array(wakeIdx) },
+    waterfall: { vertices: new Float32Array(wfVerts), indices: new Uint16Array(wfIdx) },
   };
 }
 
@@ -257,12 +356,19 @@ export class WorldRenderer {
     };
     this.skiffGpu = this.uploadMesh(assets.skiff);
 
+    this.chimneys = assets.landmarks.chimneys || [];
+    this.lighthouseLens = assets.landmarks.lighthouseLens || [154, 60.6, 42];
+    this.smokeTimer = 0;
+
     const fxPrim = buildFxPrimitives();
     this.fxGpu = {
       beam: this.uploadFx(fxPrim.beam),
       chevron: this.uploadFx(fxPrim.chevron),
       relic: this.uploadFx(fxPrim.relic),
       particle: this.uploadFx(fxPrim.particle),
+      fresnelCone: this.uploadFx(fxPrim.fresnelCone),
+      skiffWake: this.uploadFx(fxPrim.skiffWake),
+      waterfall: this.uploadFx(fxPrim.waterfall),
     };
 
     // Camera state
@@ -372,12 +478,26 @@ export class WorldRenderer {
     return { vao, count: geom.indices.length, type: gl.UNSIGNED_SHORT };
   }
 
-  emitParticle(x, y, z, vx, vy, vz, color, size = 0.6, life = 0.7) {
-    if (this.particles.length >= 260) this.particles.shift();
-    this.particles.push({ x, y, z, vx, vy, vz, color, size, life, maxLife: life });
+  emitParticle(x, y, z, vx, vy, vz, color, size = 0.6, life = 0.7, buoyant = false) {
+    if (this.particles.length >= 340) this.particles.shift();
+    this.particles.push({ x, y, z, vx, vy, vz, color, size, life, maxLife: life, buoyant });
   }
 
   updateParticles(dt) {
+    // Gentle ambient chimney smoke puffs over Lantern Harbor cottages & Azure Gorge waterfall mist
+    this.smokeTimer += dt;
+    if (this.smokeTimer >= 0.24) {
+      this.smokeTimer = 0;
+      for (let i = 0; i < this.chimneys.length; i++) {
+        if (Math.random() < 0.35) {
+          const ch = this.chimneys[i];
+          this.emitParticle(ch[0], ch[1], ch[2], 0.35 + Math.random() * 0.3, 2.3 + Math.random() * 0.7, -0.25, [0.95, 0.94, 0.9], 0.55, 2.6, true);
+        }
+      }
+      // Waterfall splash mist cloud rising from the Azure Gorge plunge pool
+      this.emitParticle(20.5 + (Math.random() - 0.5) * 6.5, 1.2, -37.5 + (Math.random() - 0.5) * 4.5, (Math.random() - 0.5) * 1.4, 3.2 + Math.random() * 1.6, 1.2, [0.92, 0.98, 1.0], 1.65, 2.0, true);
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -388,9 +508,9 @@ export class WorldRenderer {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
-      p.vy -= 4.5 * dt;
-      p.vx *= 0.96;
-      p.vz *= 0.96;
+      p.vy -= (p.buoyant ? -0.45 : 4.2) * dt;
+      p.vx *= 0.97;
+      p.vz *= 0.97;
     }
   }
 
@@ -700,22 +820,37 @@ export class WorldRenderer {
     gl.bindVertexArray(this.waterVao.vao);
     gl.drawElements(gl.TRIANGLES, this.waterVao.count, this.waterVao.type, 0);
 
-    // 2F. Translucent Lighthouse Fresnel Light Cones
+    // 2F. Translucent Cascading Azure Gorge Waterfall, Tapered Tide Skiff V-Wake, Volumetric Fresnel Cones & FX
     gl.depthMask(false);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    gl.useProgram(mp.prog);
-    gl.uniform1f(mp.u.uAlpha, 0.14 + atm.lanternGlow * 0.11);
-    for (const d of animDraws) {
-      if (!d.translucent) continue;
-      gl.uniformMatrix4fv(mp.u.uModel, false, d.model);
-      gl.bindVertexArray(d.gpu.vao);
-      gl.drawElements(gl.TRIANGLES, d.gpu.count, d.gpu.type, 0);
-    }
-
-    // 2G. Additive Skyward Solstice Beacons, Floating Route Chevrons, Sun-Relics & Particles
     const fx = this.progs.fx;
     gl.useProgram(fx.prog);
     gl.uniformMatrix4fv(fx.u.uViewProj, false, viewProj);
+
+    // Cascading foaming waterfall tumbling into Azure Gorge visibly framed beside Sun-Arch Viaduct
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(this.fxGpu.waterfall.vao);
+    const wfPulse = 0.94 + 0.06 * Math.sin(elapsed * 5.2);
+    gl.uniform4fv(fx.u.uTint, [1.0, 1.0, 1.0, 0.92 * wfPulse]);
+    gl.uniformMatrix4fv(fx.u.uModel, false, mat4TRS([21.0, 0, -44.0], 0.18, 0, 0, [1.25, 1.12, 1.25]));
+    gl.drawElements(gl.TRIANGLES, this.fxGpu.waterfall.count, this.fxGpu.waterfall.type, 0);
+
+    // Tapered white foaming V-wake ribbons trailing cleanly behind the moving Tide Skiff
+    const sk = state.actors.skiff;
+    if (Math.abs(sk.speed) > 1.8) {
+      const wakeScale = clamp(Math.abs(sk.speed) / 20, 0.35, 1.25);
+      gl.bindVertexArray(this.fxGpu.skiffWake.vao);
+      gl.uniform4fv(fx.u.uTint, [1.0, 1.0, 1.0, clamp(wakeScale * 0.92, 0.3, 0.95)]);
+      gl.uniformMatrix4fv(fx.u.uModel, false, mat4TRS([sk.x, 0.06, sk.z], sk.yaw, 0, 0, [1.0, 1.0, wakeScale]));
+      gl.drawElements(gl.TRIANGLES, this.fxGpu.skiffWake.count, this.fxGpu.skiffWake.type, 0);
+    }
+
+    // Soft translucent additive volumetric Fresnel light cones sweeping from Solstice Lighthouse!
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.bindVertexArray(this.fxGpu.fresnelCone.vao);
+    const coneIntensity = 0.62 + atm.lanternGlow * 0.42;
+    gl.uniform4fv(fx.u.uTint, [1.0, 0.94, 0.72, coneIntensity]);
+    gl.uniformMatrix4fv(fx.u.uModel, false, mat4TRS(this.lighthouseLens, 0.78 + elapsed * 0.45, 0, 0));
+    gl.drawElements(gl.TRIANGLES, this.fxGpu.fresnelCone.count, this.fxGpu.fresnelCone.type, 0);
 
     // Beacon light pillars rising into the horizon sky!
     gl.bindVertexArray(this.fxGpu.beam.vao);

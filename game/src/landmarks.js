@@ -57,45 +57,51 @@ function buildLanternHarbor(mb) {
   mb.addSphere(cx, baseY + 5.2, cz, 0.65, 6, 8, C.glowGold, 1.2);
 
   // Coastal Mediterranean cottages arranged around the harbor amphitheater
+  // (tucked cleanly below the ridge overlook so the hero cover road & Zephyr Rover have a clear bay vista)
   const houses = [
-    { x: -134, z: 140, w: 9.2, h: 6.0, d: 7.4, yaw: 0.42, wall: C.ivory, roof: C.terracotta },
-    { x: -128, z: 127, w: 7.6, h: 5.2, d: 6.5, yaw: 0.15, wall: [0.94, 0.88, 0.76], roof: C.vermilion },
-    { x: -112, z: 124, w: 8.4, h: 6.4, d: 6.8, yaw: -0.18, wall: C.ivory, roof: C.ochre },
-    { x: -96, z: 132, w: 7.8, h: 5.4, d: 6.4, yaw: -0.62, wall: [0.92, 0.86, 0.78], roof: C.terracotta },
-    { x: -135, z: 158, w: 8.6, h: 5.8, d: 7.2, yaw: 1.05, wall: [0.95, 0.9, 0.8], roof: C.vermilion },
-    { x: -120, z: 164, w: 7.2, h: 4.8, d: 6.2, yaw: 1.48, wall: C.ivory, roof: C.teal },
-    { x: -146, z: 152, w: 7.6, h: 6.2, d: 6.8, yaw: 0.78, wall: [0.93, 0.87, 0.74], roof: C.terracotta },
+    { x: -136, z: 138, w: 9.2, h: 6.0, d: 7.4, yaw: 0.42, wall: C.ivory, roof: C.terracotta, shut: C.teal },
+    { x: -128, z: 125, w: 7.6, h: 5.2, d: 6.5, yaw: 0.15, wall: [0.94, 0.88, 0.76], roof: C.vermilion, shut: C.ochre },
+    { x: -112, z: 123, w: 8.4, h: 6.4, d: 6.8, yaw: -0.18, wall: C.ivory, roof: C.ochre, shut: C.teal },
+    { x: -96, z: 132, w: 7.8, h: 5.4, d: 6.4, yaw: -0.62, wall: [0.92, 0.86, 0.78], roof: C.terracotta, shut: C.vermilion },
+    { x: -146, z: 147, w: 8.2, h: 5.6, d: 7.0, yaw: 0.85, wall: [0.95, 0.9, 0.8], roof: C.terracotta, shut: C.teal },
+    { x: -118, z: 162, w: 7.2, h: 4.8, d: 6.2, yaw: 1.48, wall: C.ivory, roof: C.teal, shut: C.ochre },
+    { x: -152, z: 158, w: 7.6, h: 6.0, d: 6.8, yaw: 0.65, wall: [0.93, 0.87, 0.74], roof: C.vermilion, shut: C.teal },
   ];
+  const chimneys = [];
   for (const h of houses) {
     const hy = terrainHeight(h.x, h.z) - 0.7;
-    mb.addPitchedHouse(h.x, hy, h.z, h.w, h.h, h.d, h.yaw, h.wall, h.roof, C.stoneDark, 0.75);
-    // Stone chimney
-    mb.addBox(h.x + Math.cos(h.yaw) * (h.w * 0.25), hy + h.h + 2.4, h.z - Math.sin(h.yaw) * (h.w * 0.25), 1.1, 2.6, 1.1, C.stoneWarm, h.yaw);
+    mb.addPitchedHouse(h.x, hy, h.z, h.w, h.h, h.d, h.yaw, h.wall, h.roof, C.stoneDark, 0.88, h.shut);
+    // Dressed stone chimney + terracotta chimney pot
+    const chX = h.x + Math.cos(h.yaw) * (h.w * 0.25);
+    const chZ = h.z - Math.sin(h.yaw) * (h.w * 0.25);
+    const chTopY = hy + h.h + 3.85;
+    mb.addBox(chX, hy + h.h + 2.4, chZ, 1.12, 2.7, 1.12, C.stoneWarm, h.yaw);
+    mb.addBox(chX, chTopY - 0.15, chZ, 1.32, 0.24, 1.32, C.stoneDark, h.yaw);
+    mb.addCylinder(chX, chTopY, chZ, 0.26, 0.22, 0.55, 6, C.terracotta);
+    chimneys.push([chX, chTopY + 0.65, chZ]);
   }
 
-  // Harbor market stalls with colorful striped awnings
+  // Harbor market stalls with vibrant two-tone striped awnings & goods crates
   const stalls = [
-    { x: -105, z: 155, yaw: -0.45, color: C.vermilion },
-    { x: -124, z: 151, yaw: 0.6, color: C.teal },
-    { x: -108, z: 136, yaw: -0.8, color: C.ochre },
+    { x: -105, z: 154, yaw: -0.45, color: C.vermilion, stripe: C.canvas },
+    { x: -124, z: 150, yaw: 0.6, color: C.teal, stripe: C.ochre },
+    { x: -108, z: 136, yaw: -0.8, color: C.ochre, stripe: C.ivory },
   ];
   for (const st of stalls) {
     const sy = terrainHeight(st.x, st.z);
-    mb.addBox(st.x, sy + 0.7, st.z, 3.4, 1.2, 1.6, C.wood, st.yaw);
-    mb.addTiltedBox(st.x, sy + 2.85, st.z, 3.8, 0.22, 2.3, st.color, st.yaw, 0.18);
-    for (const px of [-1.5, 1.5]) {
+    mb.addBox(st.x, sy + 0.7, st.z, 3.6, 1.2, 1.65, C.wood, st.yaw);
+    mb.addTiltedBox(st.x, sy + 2.88, st.z, 3.9, 0.22, 2.4, st.color, st.yaw, 0.2);
+    mb.addTiltedBox(st.x, sy + 2.94, st.z, 1.3, 0.22, 2.44, st.stripe, st.yaw, 0.2);
+    for (const px of [-1.55, 1.55]) {
       const c = Math.cos(st.yaw), s = Math.sin(st.yaw);
-      mb.addCylinder(st.x + px * c, sy, st.z - px * s, 0.11, 0.11, 2.9, 5, C.woodLight);
+      mb.addCylinder(st.x + px * c, sy, st.z - px * s, 0.11, 0.11, 2.95, 5, C.woodLight);
     }
   }
 
   // Wooden Harbor Pier jutting into Sapphire Bay (matches HARBOR_PIER collision deckY = 1.75)
   const py = HARBOR_PIER.deckY;
-  // Main jetty x = -96..-85, z = 152..194
   mb.addBox(-90.5, py - 0.28, 173, 11.0, 0.56, 42.0, C.woodLight);
-  // Cross dock x = -106..-72, z = 184..195
   mb.addBox(-89.0, py - 0.28, 189.5, 34.0, 0.56, 11.0, C.woodLight);
-  // Timber support pilings reaching seabed
   for (let z = 156; z <= 194; z += 7.5) {
     mb.addCylinder(-95.2, -5.5, z, 0.42, 0.38, py + 6.4, 7, C.wood);
     mb.addCylinder(-85.8, -5.5, z, 0.42, 0.38, py + 6.4, 7, C.wood);
@@ -104,17 +110,37 @@ function buildLanternHarbor(mb) {
     mb.addCylinder(x, -5.5, 184.5, 0.44, 0.4, py + 6.4, 7, C.wood);
     mb.addCylinder(x, -5.5, 194.2, 0.44, 0.4, py + 6.4, 7, C.wood);
   }
-  // Dockside warm lantern posts
-  addLanternPost(mb, -95.2, py, 162, 4.4);
-  addLanternPost(mb, -85.8, py, 176, 4.4);
-  addLanternPost(mb, -104.5, py, 193.5, 4.4);
-  addLanternPost(mb, -73.5, py, 193.5, 4.4);
+  // Dockside warm lantern posts & festive seaside pennant bunting lines
+  addLanternPost(mb, -95.2, py, 162, 4.6);
+  addLanternPost(mb, -85.8, py, 176, 4.6);
+  addLanternPost(mb, -104.5, py, 193.5, 4.6);
+  addLanternPost(mb, -73.5, py, 193.5, 4.6);
+  const buntingSpans = [
+    [[-95.2, py + 4.2, 162], [-85.8, py + 4.2, 176]],
+    [[-104.5, py + 4.2, 193.5], [-73.5, py + 4.2, 193.5]],
+    [[-122, baseY + 4.2, 140], [-108, baseY + 4.2, 146]],
+  ];
+  const penCols = [C.vermilion, C.ochre, C.teal, C.canvas];
+  for (const [pA, pB] of buntingSpans) {
+    const flags = 8;
+    for (let i = 0; i < flags; i++) {
+      const t0 = i / flags, t1 = (i + 0.85) / flags, tm = 0.5 * (t0 + t1);
+      const sag = (t) => -Math.sin(t * Math.PI) * 0.9;
+      const a = [pA[0] + (pB[0] - pA[0]) * t0, pA[1] + sag(t0), pA[2] + (pB[2] - pA[2]) * t0];
+      const b = [pA[0] + (pB[0] - pA[0]) * t1, pA[1] + sag(t1), pA[2] + (pB[2] - pA[2]) * t1];
+      const tip = [pA[0] + (pB[0] - pA[0]) * tm, pA[1] + sag(tm) - 0.95, pA[2] + (pB[2] - pA[2]) * tm];
+      const col = penCols[i % penCols.length];
+      mb.addTri(a, b, tip, col);
+      mb.addTri(b, a, tip, col);
+    }
+  }
 
   // Trailhead expedition signpost at the ridge overlook road
   const sX = -134, sZ = 164, sY = terrainHeight(sX, sZ);
   mb.addCylinder(sX, sY - 0.4, sZ, 0.22, 0.18, 4.2, 6, C.wood);
   mb.addBox(sX + 0.85, sY + 3.45, sZ - 0.2, 2.2, 0.48, 0.14, C.woodLight, 0.32);
   mb.addBox(sX - 0.5, sY + 2.85, sZ - 0.7, 2.1, 0.48, 0.14, C.ochre, -0.58);
+  return chimneys;
 }
 
 function buildSolsticeLighthouse(mb) {
@@ -146,17 +172,19 @@ function buildSolsticeLighthouse(mb) {
   }
   mb.addTorusRing(cx, y + 35.5, cz, 4.65, 0.14, 16, 5, C.brass);
 
-  // Glowing golden Fresnel lantern chamber
-  mb.addCylinder(cx, y + 34.1, cz, 3.05, 3.05, 4.6, 12, C.glowGold, 1.75);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    mb.addCylinder(cx + Math.cos(a) * 3.12, y + 34.1, cz + Math.sin(a) * 3.12, 0.16, 0.16, 4.6, 5, C.iron);
+  // Glowing golden Fresnel lantern glass dome + iron mullions + radiant inner lens core
+  mb.addCylinder(cx, y + 34.1, cz, 3.05, 3.05, 4.4, 14, [1.0, 0.88, 0.52], 1.55);
+  mb.addDome(cx, y + 38.4, cz, 3.05, 5, 14, [1.0, 0.92, 0.62], 1.35);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    mb.addCylinder(cx + Math.cos(a) * 3.12, y + 34.1, cz + Math.sin(a) * 3.12, 0.14, 0.14, 4.5, 5, C.iron);
   }
+  mb.addTorusRing(cx, y + 36.4, cz, 3.15, 0.14, 16, 5, C.brass);
 
-  // Conical slate roof cupola & golden spire finial
-  mb.addCone(cx, y + 38.7, cz, 3.7, 5.2, 12, C.slate);
-  mb.addCylinder(cx, y + 43.5, cz, 0.24, 0.08, 3.4, 6, C.brass);
-  mb.addSphere(cx, y + 44.3, cz, 0.65, 6, 8, C.brass, 0.45);
+  // Conical slate roof cupola & golden weathervane finial
+  mb.addCone(cx, y + 39.2, cz, 3.85, 5.2, 14, C.slate);
+  mb.addCylinder(cx, y + 44.0, cz, 0.24, 0.08, 3.4, 6, C.brass);
+  mb.addSphere(cx, y + 44.8, cz, 0.65, 6, 8, C.brass, 0.55);
 
   // Keeper's coastal stone cottage right beside the lighthouse
   const ky = terrainHeight(cx - 11.5, cz - 7.5) - 0.6;
@@ -221,15 +249,32 @@ function buildSunArchViaduct(mb) {
   // Darker paved central driving strip
   mb.addBox((xMin + xMax) * 0.5, deckY + 0.03, zCenter, span + 10, 0.08, width - 2.6, [0.76, 0.64, 0.48]);
 
-  // Low stone parapet walls & buttressed battlements along both sides
+  // Low stone parapet walls, glowing braziers & colorful fluttering heraldic pennant standards along both sides
+  const bannerCols = [C.vermilion, C.teal, C.ochre];
   for (const side of [-1, 1]) {
     const pz = zCenter + side * (halfWidth - 0.55);
     mb.addBox((xMin + xMax) * 0.5, deckY + 0.72, pz, span + 6, 1.35, 1.05, C.stoneWarm);
+    let postIdx = 0;
     for (let x = xMin + 4; x <= xMax - 4; x += 15) {
       mb.addBox(x, deckY + 1.55, pz, 1.8, 1.1, 1.35, C.stoneSand);
-      // Warm glowing stone brazier atop every second pier post
       mb.addBox(x, deckY + 2.45, pz, 0.9, 0.95, 0.9, C.glowWarm, 0, 1.25);
       mb.addCone(x, deckY + 2.95, pz, 0.78, 0.55, 4, C.brass);
+      // Tall brass-tipped pennant standard on alternating bridge posts
+      if (postIdx % 2 === 0 && Math.abs(x - 20) > 10) {
+        const bCol = bannerCols[(postIdx + (side > 0 ? 0 : 1)) % bannerCols.length];
+        const poleZ = pz + side * 0.65;
+        mb.addCylinder(x, deckY + 1.2, poleZ, 0.11, 0.08, 6.2, 6, C.wood);
+        mb.addSphere(x, deckY + 7.5, poleZ, 0.22, 5, 6, C.brass);
+        // Fluttering tapered pennant flag angled softly in the canyon wind
+        const fyTop = deckY + 7.25, fyBot = deckY + 5.75;
+        const p0 = [x, fyTop, poleZ], p1 = [x, fyBot, poleZ];
+        const pMid = [x - 1.5, fyTop - 0.4, poleZ + side * 0.65];
+        const pTip = [x - 3.2, fyTop - 0.85, poleZ + side * 1.1];
+        mb.addTri(p0, p1, pTip, bCol);
+        mb.addTri(p1, p0, pTip, bCol);
+        mb.addTri(p0, pMid, pTip, C.ochre);
+      }
+      postIdx++;
     }
   }
 
@@ -261,11 +306,16 @@ function buildSunArchViaduct(mb) {
     }
   }
 
-  // Grand Central Triumphal Arch Pavilion spanning the roadway at x = 20
+  // Grand Central Triumphal Arch Pavilion spanning the roadway at x = 20 with flanking hanging tapestries
   const midX = 20;
   for (const side of [-1, 1]) {
-    mb.addBox(midX, deckY + 6.2, zCenter + side * (halfWidth - 0.8), 4.2, 12.4, 2.6, C.stoneWarm);
-    mb.addCylinder(midX, deckY + 12.4, zCenter + side * (halfWidth - 0.8), 1.4, 0.35, 3.2, 8, C.brass);
+    const pz = zCenter + side * (halfWidth - 0.8);
+    mb.addBox(midX, deckY + 6.2, pz, 4.2, 12.4, 2.6, C.stoneWarm);
+    mb.addCylinder(midX, deckY + 12.4, pz, 1.4, 0.35, 3.2, 8, C.brass);
+    // Vertical vermilion-and-gold triumphal banners draped down both outer arch piers
+    mb.addBox(midX + 2.22, deckY + 7.4, pz, 0.14, 5.6, 1.45, C.vermilion);
+    mb.addBox(midX + 2.28, deckY + 7.4, pz, 0.1, 5.2, 0.36, C.ochre);
+    mb.addBox(midX - 2.22, deckY + 7.4, pz, 0.14, 5.6, 1.45, C.teal);
   }
   mb.addBox(midX, deckY + 12.2, zCenter, 4.6, 2.6, width + 1.0, C.stoneSand);
   mb.addBox(midX, deckY + 13.9, zCenter, 3.2, 1.6, width - 2.0, C.ivory);
@@ -274,6 +324,19 @@ function buildSunArchViaduct(mb) {
   // Beacon pedestal tucked cleanly in an alcove balcony on the north parapet at midpoint
   mb.addBox(midX, deckY - 0.85, zCenter - halfWidth - 3.6, 8.2, 1.7, 7.2, C.stoneWarm);
   addBeaconPedestal(mb, midX, deckY, zCenter - halfWidth - 3.6);
+
+  // Sculpted organic tapered rock crags & layered stone outcrops framing Azure Gorge & waterfall cliff
+  const crags = [
+    { x: 26, z: -48, r: 9.5, h: 25, col: [0.46, 0.43, 0.37] },
+    { x: 14, z: -46, r: 8.2, h: 23, col: [0.5, 0.46, 0.39] },
+    { x: 35, z: -42, r: 7.5, h: 20, col: [0.48, 0.44, 0.38] },
+    { x: -16, z: -42, r: 8.5, h: 19, col: [0.47, 0.43, 0.37] },
+    { x: -24, z: -34, r: 6.8, h: 15, col: [0.52, 0.47, 0.4] },
+  ];
+  for (const cr of crags) {
+    mb.addCylinder(cr.x, -4.0, cr.z, cr.r, cr.r * 0.62, cr.h * 0.72, 7, cr.col);
+    mb.addCone(cr.x, -4.0 + cr.h * 0.72, cr.z, cr.r * 0.62, cr.h * 0.28, 7, [0.36, 0.46, 0.28]);
+  }
 }
 
 function buildSunDialSanctuary(mb) {
@@ -426,28 +489,12 @@ function buildAnimatedParts() {
     mesh: ringA.build(),
   });
 
-  // 4. Solstice Lighthouse rotating Fresnel twin light cones (subtle bright gold rays)
-  const beam = new MeshBuilder();
-  const beamCol = [1.0, 0.94, 0.66];
-  // Twin opposing tapered beam cones pointing along +X and -X
-  beam.addTiltedBox(18, 0, 0, 34, 2.2, 3.2, beamCol, 0, 0, 0, 1.85);
-  beam.addTiltedBox(-18, 0, 0, 34, 2.2, 3.2, beamCol, 0, 0, 0, 1.85);
-  const lhY = terrainHeight(154, 42);
-  parts.push({
-    kind: 'lighthouseBeam',
-    pos: [154, lhY + 36.4, 42],
-    yaw: 0.8,
-    speed: 0.52,
-    translucent: true,
-    mesh: beam.build(),
-  });
-
   return parts;
 }
 
 export function buildAllLandmarks() {
   const mb = new MeshBuilder();
-  buildLanternHarbor(mb);
+  const chimneys = buildLanternHarbor(mb);
   buildSolsticeLighthouse(mb);
   buildWindmillCitadel(mb);
   buildSunArchViaduct(mb);
@@ -471,9 +518,12 @@ export function buildAllLandmarks() {
     };
   });
 
+  const lhY = terrainHeight(154, 42);
   return {
     staticMesh: mb.build(),
     animatedParts: buildAnimatedParts(),
     beacons,
+    chimneys,
+    lighthouseLens: [154, lhY + 36.6, 42],
   };
 }

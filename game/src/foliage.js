@@ -127,18 +127,38 @@ export function buildFoliageSets() {
     rockInst.push(x, y - 0.2, z, scale, yaw, rTint[0], rTint[1], rTint[2]);
   }
 
-  // Sunlit wildflower tufts across emerald meadows and coastal hills
-  for (let i = 0; i < 650; i++) {
+  // Sunlit wildflower & grass tufts across emerald meadows, coastal hills, and Azure Gorge rims
+  for (let i = 0; i < 1150; i++) {
     const x = (rng() * 2 - 1) * 280;
     const z = (rng() * 2 - 1) * 260;
     const y = terrainHeight(x, z);
-    if (y < 4.0 || y > 36) continue;
+    if (y < 3.6 || y > 38) continue;
     const bio = biomeAt(x, z, y);
-    if (bio.canyon > 0.4 || bio.alpine > 0.45) continue;
-    if (roadInfoAt(x, z).dist < 6.0) continue;
-    if (tooCloseToLandmark(x, z, 18)) continue;
-    const scale = 0.85 + rng() * 0.75;
+    if (bio.canyon > 0.42 || bio.alpine > 0.45) continue;
+    if (roadInfoAt(x, z).dist < 5.6) continue;
+    if (tooCloseToLandmark(x, z, 16)) continue;
+    const scale = 0.9 + rng() * 0.85;
     flowerInst.push(x, y - 0.05, z, scale, rng() * Math.PI * 2, 1, 1, 1);
+  }
+
+  // Lush hand-dressed pine, cypress, boulder & wildflower clusters along the Azure Gorge canyon slopes
+  for (let i = 0; i < 85; i++) {
+    const gx = 32 + rng() * 68;
+    const gz = -72 + rng() * 44;
+    const gy = terrainHeight(gx, gz);
+    if (gy < 6 || gy > 34) continue;
+    if (roadInfoAt(gx, gz).dist < 7.8) continue;
+    const sc = 0.78 + rng() * 0.72;
+    const yaw = rng() * Math.PI * 2;
+    if (i < 28) {
+      pineInst.push(gx, gy - 0.2, gz, sc, yaw, 0.94, 1.04, 0.94);
+    } else if (i < 42) {
+      cypressInst.push(gx, gy - 0.2, gz, sc * 0.95, yaw, 1.0, 1.05, 0.88);
+    } else if (i < 55) {
+      rockInst.push(gx, gy - 0.3, gz, 1.0 + rng() * 1.4, yaw, 0.88, 0.84, 0.76);
+    } else {
+      flowerInst.push(gx, gy - 0.05, gz, 1.05 + rng() * 0.8, yaw, 1, 1, 1);
+    }
   }
 
   // Roadside warm glowing wooden lantern posts lining curves along every road

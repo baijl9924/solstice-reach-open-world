@@ -192,30 +192,66 @@ export class MeshBuilder {
     }
   }
 
-  addPitchedHouse(cx, baseY, cz, w, h, d, yaw, wallColor, roofColor, trimColor, windowEmissive = 0.72) {
-    // Main walls
+  addPitchedHouse(cx, baseY, cz, w, h, d, yaw, wallColor, roofColor, trimColor, windowEmissive = 0.85, shutterColor = [0.17, 0.48, 0.52]) {
+    // Main stucco walls & dressed stone foundation plinth
     this.addBox(cx, baseY + h * 0.5, cz, w, h, d, wallColor, yaw);
-    // Stone foundation plinth
-    this.addBox(cx, baseY + 0.45, cz, w + 0.4, 0.9, d + 0.4, trimColor, yaw);
-    // Pitched triangular prism roof with overhanging eaves
+    this.addBox(cx, baseY + 0.5, cz, w + 0.45, 1.0, d + 0.45, trimColor, yaw);
+
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const pt = (lx, ly, lz) => [cx + lx * c + lz * s, baseY + ly, cz - lx * s + lz * c];
-    const rw = w * 0.58, rd = d * 0.57, rh = Math.max(2.2, w * 0.38);
-    const fL = pt(-rw, h - 0.15, rd), fR = pt(rw, h - 0.15, rd), fT = pt(0, h + rh, rd);
-    const bL = pt(-rw, h - 0.15, -rd), bR = pt(rw, h - 0.15, -rd), bT = pt(0, h + rh, -rd);
+    const woodDark = [0.32, 0.2, 0.13];
+    const woodTrim = [0.46, 0.3, 0.19];
+
+    // Timber corner beams & mid-wall stringcourse trim
+    for (const sx of [-w * 0.49, w * 0.49]) {
+      for (const sz of [-d * 0.49, d * 0.49]) {
+        const cp = pt(sx, h * 0.5, sz);
+        this.addBox(cp[0], cp[1], cp[2], 0.28, h, 0.28, woodTrim, yaw);
+      }
+    }
+
+    // Pitched roof with overhanging eaves and ridge beam
+    const rw = w * 0.59, rd = d * 0.58, rh = Math.max(2.3, w * 0.38);
+    const fL = pt(-rw, h - 0.18, rd), fR = pt(rw, h - 0.18, rd), fT = pt(0, h + rh, rd);
+    const bL = pt(-rw, h - 0.18, -rd), bR = pt(rw, h - 0.18, -rd), bT = pt(0, h + rh, -rd);
     this.addQuad(fL, fT, bT, bL, roofColor);
     this.addQuad(fR, bR, bT, fT, roofColor);
     this.addTri(fL, fR, fT, wallColor);
     this.addTri(bR, bL, bT, wallColor);
-    // Warm glowing front and side windows
-    const winCol = [1.0, 0.86, 0.55];
-    const wOff = d * 0.505;
-    for (const wx of [-w * 0.24, w * 0.24]) {
-      const wp = pt(wx, h * 0.55, wOff);
-      this.addBox(wp[0], wp[1], wp[2], 1.15, 1.35, 0.18, winCol, yaw, windowEmissive);
-    }
-    const doorP = pt(0, 1.45, wOff + 0.04);
-    this.addBox(doorP[0], doorP[1], doorP[2], 1.45, 2.5, 0.2, [0.36, 0.23, 0.15], yaw);
+    const ridgeP = pt(0, h + rh + 0.08, 0);
+    this.addBox(ridgeP[0], ridgeP[1], ridgeP[2], 0.32, 0.26, d * 1.18, woodDark, yaw);
+
+    // Framed glowing windows with painted wooden shutters & sills on front, back, and gable sides
+    const winCol = [1.0, 0.84, 0.48];
+    const addWindow = (lx, ly, lz, wYaw) => {
+      const wp = pt(lx, ly, lz);
+      this.addBox(wp[0], wp[1], wp[2], 1.24, 1.44, 0.18, woodDark, wYaw);
+      this.addBox(wp[0], wp[1], wp[2], 0.98, 1.18, 0.22, winCol, wYaw, windowEmissive);
+      // Cross muntin bars
+      this.addBox(wp[0], wp[1], wp[2], 1.02, 0.08, 0.25, woodDark, wYaw);
+      this.addBox(wp[0], wp[1], wp[2], 0.08, 1.22, 0.25, woodDark, wYaw);
+      // Stone sill + painted side shutters
+      const wc = Math.cos(wYaw), ws = Math.sin(wYaw);
+      this.addBox(wp[0], wp[1] - 0.78, wp[2], 1.56, 0.18, 0.32, trimColor, wYaw);
+      this.addBox(wp[0] - 0.86 * wc, wp[1], wp[2] + 0.86 * ws, 0.44, 1.4, 0.16, shutterColor, wYaw);
+      this.addBox(wp[0] + 0.86 * wc, wp[1], wp[2] - 0.86 * ws, 0.44, 1.4, 0.16, shutterColor, wYaw);
+    };
+
+    const zFront = d * 0.505;
+    addWindow(-w * 0.27, h * 0.58, zFront, yaw);
+    addWindow(w * 0.27, h * 0.58, zFront, yaw);
+    addWindow(0, h * 0.58, -zFront, yaw);
+    addWindow(w * 0.505, h * 0.56, 0, yaw + Math.PI * 0.5);
+    addWindow(-w * 0.505, h * 0.56, 0, yaw + Math.PI * 0.5);
+
+    // Framed timber front door with stone doorstep & warm wall lantern sconce
+    const doorP = pt(0, 1.5, zFront + 0.03);
+    this.addBox(doorP[0], doorP[1], doorP[2], 1.66, 2.66, 0.18, trimColor, yaw);
+    this.addBox(doorP[0], doorP[1] - 0.06, doorP[2], 1.34, 2.42, 0.24, woodDark, yaw);
+    const stepP = pt(0, 0.22, zFront + 0.36);
+    this.addBox(stepP[0], stepP[1], stepP[2], 2.0, 0.44, 0.75, trimColor, yaw);
+    const sconceP = pt(0.95, 2.45, zFront + 0.22);
+    this.addBox(sconceP[0], sconceP[1], sconceP[2], 0.28, 0.38, 0.28, [1.0, 0.86, 0.45], yaw, 1.45);
   }
 
   build() {

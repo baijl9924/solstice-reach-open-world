@@ -20,24 +20,25 @@ export function applyScenePreset(sceneName, state, renderer) {
     // Solstice Lighthouse, and Celestial Observatory on the sunlit horizon!
     state.timeOfDay = 0.37;
     actors.mode = 'foot';
-    actors.player.x = -143.2;
-    actors.player.z = 172.0;
-    actors.player.y = surfaceHeightAt(-143.2, 172.0);
-    actors.player.yaw = 0.65;
+    actors.player.x = -142.8;
+    actors.player.z = 173.2;
+    actors.player.y = surfaceHeightAt(-142.8, 173.2);
+    actors.player.yaw = 0.68;
     actors.player.stridePhase = 0.8;
     actors.player.speed = 5.4;
 
-    // Park the sleek Zephyr Rover squarely on the flat ridge road crest beside the Traveler!
-    actors.rover.x = -136.2;
-    actors.rover.z = 170.2;
-    actors.rover.y = surfaceHeightAt(-136.2, 170.2);
-    actors.rover.yaw = 0.78;
+    // Park the sculpted Zephyr Rover cleanly on the right crest of the overlook road,
+    // completely separated from the Lantern Harbor cottage roofs below so its silhouette pops!
+    actors.rover.x = -134.8;
+    actors.rover.z = 171.6;
+    actors.rover.y = surfaceHeightAt(-134.8, 171.6);
+    actors.rover.yaw = 0.92;
     actors.rover.pitch = -0.02;
     actors.rover.roll = 0.0;
 
-    actors.skiff.x = -32;
+    actors.skiff.x = -34;
     actors.skiff.z = 136;
-    actors.skiff.yaw = 0.88;
+    actors.skiff.yaw = 1.05;
 
     // 1 beacon already kindled (Windmill Citadel) so distant golden light beam rises on horizon!
     const wm = quest.beacons.find((b) => b.id === 'windmill');
@@ -52,29 +53,32 @@ export function applyScenePreset(sceneName, state, renderer) {
     quest.totalRelics = 2;
     quest.trackedLandmarkId = 'lighthouse';
     quest.customPin = null;
+
+    // Warm up gentle cottage chimney smoke puffs & waterfall mist
+    for (let i = 0; i < 45; i++) renderer.updateParticles(1 / 20);
     updateQuests(quest, actors, 0.016, null, null);
     quest.banner = null;
 
-    // Crisp hero framing: Traveler cleanly separated on lower-left, Zephyr Rover lower-right,
-    // Harbor village + sparkling Sapphire Bay + Tide Skiff + Viaduct + Observatory + Lighthouse across horizon!
+    // Elevated hero framing: Traveler cleanly separated on lower-left, sculpted Zephyr Rover on lower-right
+    // against emerald hills & sparkling bay, Harbor cottages + Tide Skiff below, all iconic landmarks across horizon!
     renderer.camera.override = {
-      pos: [-148.2, actors.player.y + 5.2, 181.2],
-      target: [-94, actors.player.y + 1.0, 114],
+      pos: [-147.6, actors.player.y + 5.6, 182.8],
+      target: [-94, actors.player.y + 0.6, 114],
     };
-    renderer.camera.yaw = Math.atan2(54.2, -67.2);
+    renderer.camera.yaw = Math.atan2(53.6, -68.8);
     return true;
   }
 
   if (sceneName === 'rover') {
-    // High-speed driving shot: Zephyr Rover tearing West across monumental Sun-Arch Viaduct over Azure Gorge
-    // with spinning wheels, soft dust trail, glowing route chevrons, and Windmill Citadel turning ahead!
+    // High-speed driving shot: Zephyr Rover tearing West across flagged Sun-Arch Viaduct over Azure Gorge
+    // with sculpted alloy wheels, billowing dust & boost trails, cascading canyon waterfall, and Windmill Citadel!
     state.timeOfDay = 0.44;
     actors.mode = 'rover';
-    actors.rover.x = 64;
+    actors.rover.x = 66;
     actors.rover.z = -18;
-    actors.rover.y = surfaceHeightAt(64, -18);
+    actors.rover.y = surfaceHeightAt(66, -18);
     actors.rover.yaw = -Math.PI * 0.5;
-    actors.rover.speed = 34;
+    actors.rover.speed = 36;
     actors.rover.boost = 78;
     actors.rover.boosting = true;
 
@@ -91,32 +95,32 @@ export function applyScenePreset(sceneName, state, renderer) {
     quest.customPin = null;
 
     const driveInput = { forward: true, backward: false, left: false, right: false, sprint: true, jumpHeld: false, jumpPressed: false };
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 24; i++) {
       stepActors(actors, driveInput, actors.rover.yaw, 1 / 60, emit);
       renderer.updateParticles(1 / 60);
     }
     updateQuests(quest, actors, 0.016, null, null);
     quest.banner = null;
 
-    // Elevated dynamic three-quarter action shot showing Rover, Viaduct arches, turquoise Azure Gorge canyon river below,
-    // and Windmill Citadel with spinning red-tipped sails clearly framed above the central archway!
+    // Elevated dynamic three-quarter action shot showcasing sculpted Rover + dust/boost trail, flagged Viaduct arches,
+    // cascading foaming Azure Gorge waterfall & stepped canyon cliffs on right, and Windmill Citadel turning ahead!
     renderer.camera.override = {
-      pos: [actors.rover.x + 13.5, actors.rover.y + 6.2, actors.rover.z + 9.4],
-      target: [actors.rover.x - 42, actors.rover.y + 4.4, actors.rover.z - 5.2],
+      pos: [actors.rover.x + 13.8, actors.rover.y + 6.4, actors.rover.z + 9.8],
+      target: [actors.rover.x - 40, actors.rover.y + 3.6, actors.rover.z - 8.0],
     };
-    renderer.camera.yaw = Math.atan2(-55.5, -14.6);
+    renderer.camera.yaw = Math.atan2(-53.8, -17.8);
     return true;
   }
 
   if (sceneName === 'twilight') {
-    // Golden Sunset voyage across wide-open Sapphire Bay aboard the Tide Skiff sailboat, cutting frothy
-    // wakes toward the entire towering Solstice Lighthouse, blazing Beacon, and sunset-lit coastal headland!
+    // Golden Sunset voyage across wide-open Sapphire Bay aboard the curved-sail Tide Skiff, cutting tapered
+    // white foam V-wakes across shimmering sunset reflections toward Solstice Lighthouse's soft volumetric beam!
     state.timeOfDay = 0.742;
     actors.mode = 'skiff';
     actors.skiff.x = -6;
     actors.skiff.z = 166;
     actors.skiff.y = 0.12;
-    actors.skiff.yaw = 1.92; // Dynamic three-quarter sailing tack across open Sapphire Bay
+    actors.skiff.yaw = 1.88; // Dynamic three-quarter sailing tack across open Sapphire Bay
     actors.skiff.speed = 24;
     actors.skiff.boost = 82;
 
@@ -137,22 +141,22 @@ export function applyScenePreset(sceneName, state, renderer) {
     quest.trackedLandmarkId = 'sundial';
     quest.customPin = null;
 
-    // Run real sailing physics for 22 frames so frothy wake trails & hull lean settle naturally!
+    // Run real sailing physics for 20 frames so hull lean & light spray particles settle naturally!
     const sailInput = { forward: true, backward: false, left: false, right: false, sprint: false, jumpHeld: false, jumpPressed: false };
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 20; i++) {
       stepActors(actors, sailInput, actors.skiff.yaw, 1 / 60, emit);
       renderer.updateParticles(1 / 60);
     }
     updateQuests(quest, actors, 0.016, null, null);
     triggerBanner(quest, 'SOLSTICE BEACON KINDLED · 3 / 5', 'SOLSTICE LIGHTHOUSE', 4.5);
 
-    // Sweeping elevated three-quarter chase angle over open Sapphire Bay: ENTIRE Tide Skiff hull, outrigger,
-    // Traveler at helm, painted sail & frothy white wake cleanly visible above bottom bar, facing Solstice Lighthouse!
-    const camX = actors.skiff.x - 19.5;
-    const camZ = actors.skiff.z + 18.0;
+    // Sweeping elevated three-quarter chase angle over open Sapphire Bay: full curved-sail Tide Skiff, outrigger,
+    // masthead pennant, Traveler at helm & long tapered V-wake ribbons facing Solstice Lighthouse & Sun-Arch Viaduct!
+    const camX = actors.skiff.x - 18.5;
+    const camZ = actors.skiff.z + 18.2;
     renderer.camera.override = {
-      pos: [camX, 8.8, camZ],
-      target: [122.0, 17.0, 56.0],
+      pos: [camX, 8.6, camZ],
+      target: [122.0, 17.5, 56.0],
     };
     renderer.camera.yaw = Math.atan2(122.0 - camX, 56.0 - camZ);
     return true;
