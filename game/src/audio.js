@@ -88,6 +88,19 @@ export class SoundEngine {
     notes.forEach((f, i) => this.playTone(f, 1.3, 0.09, 'triangle', i * 0.08));
   }
 
+  playThermalChime(combo = 1) {
+    const mult = Math.pow(1.09, Math.min(combo - 1, 7));
+    this.playTone(523.25 * mult, 0.45, 0.14, 'sine', 0);
+    this.playTone(783.99 * mult, 0.6, 0.13, 'triangle', 0.05);
+    this.playTone(1046.5 * mult, 0.72, 0.11, 'sine', 0.1);
+  }
+
+  playBuoyGateChime(combo = 1) {
+    const mult = Math.pow(1.07, Math.min(combo - 1, 6));
+    this.playTone(440 * mult, 0.35, 0.13, 'triangle', 0);
+    this.playTone(659.25 * mult, 0.5, 0.12, 'sine', 0.06);
+  }
+
   playBeaconChime(count) {
     const base = 261.63 * Math.pow(1.06, count);
     const chord = [base, base * 1.25, base * 1.5, base * 2.0, base * 2.5];

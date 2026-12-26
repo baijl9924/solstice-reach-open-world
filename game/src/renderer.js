@@ -16,6 +16,13 @@ import {
   vec3Norm,
 } from './math.js';
 import {
+  buildBuoyGateMesh,
+  buildPrismBridgeSolidMesh,
+  buildSkyArcFx,
+  buildThermalRingFx,
+} from './transformation.js';
+import { sampleWildlifePose } from './wildlife.js';
+import {
   FX_FRAG,
   FX_VERT,
   INST_VERT,
@@ -92,7 +99,7 @@ function invertMat4(m) {
   return out;
 }
 
-export function sampleAtmosphere(timeOfDay) {
+export function sampleAtmosphere(timeOfDay, awakening = 0) {
   const t = ((timeOfDay % 1) + 1) % 1;
   const presets = SKY_PRESETS;
   let a = presets[presets.length - 1];
@@ -108,6 +115,7 @@ export function sampleAtmosphere(timeOfDay) {
     }
   }
   const sunDir = vec3Norm(...lerpVec3(a.sunDir, b.sunDir, local));
+  const baseAurora = lerp(a.aurora || 0, b.aurora || 0, local);
   return {
     label: local < 0.5 ? a.label : b.label,
     sunDir,
@@ -118,6 +126,7 @@ export function sampleAtmosphere(timeOfDay) {
     ambientSky: lerpVec3(a.ambientSky, b.ambientSky, local),
     ambientGround: lerpVec3(a.ambientGround, b.ambientGround, local),
     lanternGlow: lerp(a.lanternGlow, b.lanternGlow, local),
+    aurora: clamp(baseAurora + awakening * (baseAurora > 0.1 ? 0.35 : 0.1), 0, 1.1),
   };
 }
 
@@ -282,6 +291,30 @@ function buildFxPrimitives() {
     wfIdx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
   }
 
+  // 8. Twin silky glowing wingtip vapor contrail ribbons streaming aft (-Z) from Wind-Glider tips!
+  const wtVerts = [];
+  const wtIdx = [];
+  for (const side of [-1, 1]) {
+    const baseV = wtVerts.length / 7;
+    const stepsW = 10;
+    for (let i = 0; i <= stepsW; i++) {
+      const t = i / stepsW;
+      const z = -0.35 - t * 14.5;
+      const x = side * (3.05 + t * 0.45);
+      const y = 2.95 + Math.sin(t * Math.PI) * 0.35 - t * 0.6;
+      const hw = lerp(0.16, 0.58, t);
+      const a = Math.pow(1 - t, 1.25) * 0.85;
+      wtVerts.push(x - hw, y, z, 1.0, 0.94, 0.7, 0.0);
+      wtVerts.push(x, y + 0.03, z, 1.0, 0.98, 0.85, a);
+      wtVerts.push(x + hw, y, z, 0.55, 0.96, 1.0, 0.0);
+    }
+    for (let i = 0; i < stepsW; i++) {
+      const k = baseV + i * 3;
+      wtIdx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4);
+      wtIdx.push(k + 1, k + 4, k + 2, k + 2, k + 4, k + 5);
+    }
+  }
+
   return {
     beam: { vertices: new Float32Array(beamVerts), indices: new Uint16Array(beamIdx) },
     chevron: { vertices: chevVerts, indices: chevIdx },
@@ -290,6 +323,8 @@ function buildFxPrimitives() {
     fresnelCone: { vertices: new Float32Array(coneVerts), indices: new Uint16Array(coneIdx) },
     skiffWake: { vertices: new Float32Array(wakeVerts), indices: new Uint16Array(wakeIdx) },
     waterfall: { vertices: new Float32Array(wfVerts), indices: new Uint16Array(wfIdx) },
+    thermalRing: buildThermalRingFx(),
+    wingTrail: { vertices: new Float32Array(wtVerts), indices: new Uint16Array(wtIdx) },
   };
 }
 
@@ -360,6 +395,24 @@ export class WorldRenderer {
     this.lighthouseLens = assets.landmarks.lighthouseLens || [154, 60.6, 42];
     this.smokeTimer = 0;
 
+    // Dynamic world transformation & living wildlife GPU meshes
+    this.prismBridgeGpus = new Map();
+    for (const br of assets.prismBridges || []) {
+      const yaw = Math.atan2(br.x1 - br.x0, br.z1 - br.z0);
+      this.prismBridgeGpus.set(br.id, {
+        gpu: this.uploadMesh(buildPrismBridgeSolidMesh(br)),
+        x0: br.x0,
+        z0: br.z0,
+        yaw,
+      });
+    }
+    this.buoyGateGpu = this.uploadMesh(buildBuoyGateMesh());
+    this.wildlife = assets.wildlife || null;
+    this.mantaGpu = this.wildlife ? this.uploadMesh(this.wildlife.mantaMesh) : null;
+    this.dolphinGpu = this.wildlife ? this.uploadMesh(this.wildlife.dolphinMesh) : null;
+    this.skyArcCacheKey = '';
+    this.skyArcGpus = [];
+
     const fxPrim = buildFxPrimitives();
     this.fxGpu = {
       beam: this.uploadFx(fxPrim.beam),
@@ -369,6 +422,8 @@ export class WorldRenderer {
       fresnelCone: this.uploadFx(fxPrim.fresnelCone),
       skiffWake: this.uploadFx(fxPrim.skiffWake),
       waterfall: this.uploadFx(fxPrim.waterfall),
+      thermalRing: this.uploadFx(fxPrim.thermalRing),
+      wingTrail: this.uploadFx(fxPrim.wingTrail),
     };
 
     // Camera state
@@ -626,13 +681,27 @@ export class WorldRenderer {
       draws.push({ gpu: this.birdVao, model: mat4TRS([bx, by, bz], yaw, 0, Math.sign(b.speed) * 0.24, [b.scale, b.scale, b.scale]) });
     }
 
+    // 5. Living aquatic wildlife: gliding ocean manta rays & playfully leaping bay dolphins!
+    if (this.wildlife) {
+      const poses = sampleWildlifePose(this.wildlife, elapsed, (x, y, z, vx, vy, vz, c, s, l) => this.emitParticle(x, y, z, vx, vy, vz, c, s, l));
+      for (const m of poses.mantaPoses) {
+        draws.push({ gpu: this.mantaGpu, model: mat4TRS(m.pos, m.yaw, m.pitch, m.roll, [m.scale, m.scale, m.scale]) });
+      }
+      for (const d of poses.dolphinPoses) {
+        if (d.pos[1] > -0.9) {
+          draws.push({ gpu: this.dolphinGpu, model: mat4TRS(d.pos, d.yaw, d.pitch, d.roll, [d.scale, d.scale, d.scale]) });
+        }
+      }
+    }
+
     return draws;
   }
 
   render(state, elapsed) {
     const gl = this.gl;
     this.resize();
-    const atm = sampleAtmosphere(state.timeOfDay);
+    const awakening = state.transform ? state.transform.awakening : 0;
+    const atm = sampleAtmosphere(state.timeOfDay, awakening);
     const cam = this.camera;
     const aspect = this.canvas.width / Math.max(1, this.canvas.height);
 
@@ -655,6 +724,21 @@ export class WorldRenderer {
 
     const identity = mat4Identity();
     const actorDraws = this.collectActorDrawList(state.actors, elapsed);
+
+    // Add raised Prism Light-Bridges & Sea Buoy Sprint Gates to solid shadow-casting draw list
+    if (state.transform) {
+      for (const br of state.transform.bridges) {
+        if (br.rise <= 0.02) continue;
+        const entry = this.prismBridgeGpus.get(br.id);
+        if (!entry) continue;
+        const yOff = -(1 - br.rise) * 9.0;
+        actorDraws.push({ gpu: entry.gpu, model: mat4TRS([entry.x0, yOff, entry.z0], entry.yaw, 0, 0) });
+      }
+      for (const g of state.transform.buoyGates) {
+        const bob = Math.sin(elapsed * 2.1 + g.x * 0.1) * 0.18;
+        actorDraws.push({ gpu: this.buoyGateGpu, model: mat4TRS([g.x, bob, g.z], g.yaw, 0, Math.sin(elapsed * 1.5 + g.z) * 0.05) });
+      }
+    }
     const animDraws = this.animParts.map((p) => {
       let m;
       if (p.kind === 'windmill') {
@@ -728,6 +812,7 @@ export class WorldRenderer {
     gl.uniform3fv(sky.u.uSkyZenith, atm.skyZenith);
     gl.uniform3fv(sky.u.uSkyHorizon, atm.skyHorizon);
     gl.uniform1f(sky.u.uTime, elapsed);
+    gl.uniform1f(sky.u.uAurora, atm.aurora);
     gl.bindVertexArray(this.skyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -862,6 +947,45 @@ export class WorldRenderer {
       gl.uniform4fv(fx.u.uTint, b.lit ? [1.0, 0.9, 0.48, 0.72] : [1.0, 0.54, 0.28, 0.44]);
       gl.uniformMatrix4fv(fx.u.uModel, false, m);
       gl.drawElements(gl.TRIANGLES, this.fxGpu.beam.count, this.fxGpu.beam.type, 0);
+    }
+
+    // Converging parabolic Solstice Sky-Arc conduits curving from every kindled Beacon into Celestial Observatory!
+    if (state.transform && state.transform.skyArcs.length > 0) {
+      const arcKey = state.transform.skyArcs.map((a) => a.id).join(',');
+      if (arcKey !== this.skyArcCacheKey) {
+        this.skyArcCacheKey = arcKey;
+        this.skyArcGpus = state.transform.skyArcs.map((a) => this.uploadFx(buildSkyArcFx(a.from, a.to, a.apexBoost)));
+      }
+      const arcPulse = 0.76 + 0.24 * Math.sin(elapsed * 2.8);
+      gl.uniform4fv(fx.u.uTint, [1.0, 0.95, 0.76, 0.72 * arcPulse]);
+      gl.uniformMatrix4fv(fx.u.uModel, false, identity);
+      for (const arcGpu of this.skyArcGpus) {
+        gl.bindVertexArray(arcGpu.vao);
+        gl.drawElements(gl.TRIANGLES, arcGpu.count, arcGpu.type, 0);
+      }
+    }
+
+    // Soaring Golden Thermal Updraft Sky-Rings for aerial Wind-Glider boost chains!
+    if (state.transform) {
+      gl.bindVertexArray(this.fxGpu.thermalRing.vao);
+      for (const ring of state.transform.thermalRings) {
+        if (!ring.active) continue;
+        const pulse = 0.94 + 0.06 * Math.sin(elapsed * 3.4 + ring.x * 0.08);
+        const bob = Math.sin(elapsed * 1.8 + ring.z * 0.06) * 0.65;
+        const m = mat4TRS([ring.x, ring.y + bob, ring.z], ring.yaw, 0, elapsed * 0.85, [pulse, pulse, pulse]);
+        gl.uniform4fv(fx.u.uTint, ring.cooldown > 0 ? [0.45, 0.98, 1.0, 0.88] : [1.0, 0.88, 0.46, 0.68]);
+        gl.uniformMatrix4fv(fx.u.uModel, false, m);
+        gl.drawElements(gl.TRIANGLES, this.fxGpu.thermalRing.count, this.fxGpu.thermalRing.type, 0);
+      }
+    }
+
+    // Silky glowing wingtip contrail ribbons streaming behind the Wind-Glider in flight!
+    if (state.actors.mode === 'foot' && state.actors.player.gliding) {
+      const p = state.actors.player;
+      gl.bindVertexArray(this.fxGpu.wingTrail.vao);
+      gl.uniform4fv(fx.u.uTint, p.glideBoost > 0 ? [1.0, 0.92, 0.56, 0.92] : [0.92, 0.98, 1.0, 0.78]);
+      gl.uniformMatrix4fv(fx.u.uModel, false, mat4TRS([p.x, p.y, p.z], p.yaw, 0.1, 0));
+      gl.drawElements(gl.TRIANGLES, this.fxGpu.wingTrail.count, this.fxGpu.wingTrail.type, 0);
     }
 
     // Custom Map Pin beam if placed

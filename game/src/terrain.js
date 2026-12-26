@@ -146,7 +146,13 @@ export function terrainHeight(x, z) {
   return h;
 }
 
-// Full traversable surface height including Sun-Arch Viaduct deck and Lantern Harbor wooden pier.
+let activeTransformQuery = null;
+
+export function registerTransformQuery(fn) {
+  activeTransformQuery = fn;
+}
+
+// Full traversable surface height including Sun-Arch Viaduct deck, Harbor Pier, and raised Prism Light-Bridges.
 export function surfaceHeightAt(x, z) {
   let y = terrainHeight(x, z);
 
@@ -166,6 +172,12 @@ export function surfaceHeightAt(x, z) {
     }
   }
 
+  // Dynamically raised Solstice Prism Light-Bridges!
+  if (activeTransformQuery) {
+    const py = activeTransformQuery(x, z);
+    if (py > y) y = py;
+  }
+
   return y;
 }
 
@@ -174,6 +186,7 @@ export function isOnBridgeOrPier(x, z) {
   const onMainJetty = x >= -96 && x <= -85 && z >= 152 && z <= 194;
   const onCrossDock = x >= -106 && x <= -72 && z >= 184 && z <= 195;
   if (onMainJetty || onCrossDock) return 'pier';
+  if (activeTransformQuery && activeTransformQuery(x, z) > terrainHeight(x, z) + 0.1) return 'prism';
   return null;
 }
 

@@ -267,6 +267,31 @@ export class CartographyMap {
     ctx.fill();
     ctx.restore();
 
+    // Active raised Prism Light-Bridges glowing cyan-gold on the live minimap!
+    if (state.transform) {
+      for (const br of state.transform.bridges) {
+        if (br.rise < 0.3) continue;
+        const [x0, y0] = toMini(br.x0, br.z0);
+        const [x1, y1] = toMini(br.x1, br.z1);
+        ctx.save();
+        ctx.strokeStyle = '#4ff5f0';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = '#ffe994';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.restore();
+      }
+      for (const r of state.transform.thermalRings) {
+        if (!r.active) continue;
+        const [rx, ry] = toMini(r.x, r.z);
+        if (rx < -8 || rx > w + 8 || ry < -8 || ry > h + 8) continue;
+        ctx.strokeStyle = 'rgba(255, 218, 102, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(rx, ry, 4.2, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
     // Active dashed golden route line
     if (state.quest.route && state.quest.route.samples.length > 1) {
       ctx.save();
@@ -385,6 +410,61 @@ export class CartographyMap {
       ctx.fillText(rl.name, rx, ry);
     }
     ctx.restore();
+
+    // Raised Prism Light-Bridges, live converging Solstice Sky-Arcs, Thermal Rings & Sea Buoy Gates!
+    if (state.transform) {
+      // Glowing cyan-gold raised Prism Light-Bridges
+      for (const br of state.transform.bridges) {
+        if (br.rise < 0.3) continue;
+        const [x0, y0] = tf.toCanvas(br.x0, br.z0);
+        const [x1, y1] = tf.toCanvas(br.x1, br.z1);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(79, 245, 240, 0.45)';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = '#5cf7f2';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.strokeStyle = '#fff0a6';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Converging Solstice Sky-Arc energy conduits linking kindled beacons to Celestial Observatory
+      for (const arc of state.transform.skyArcs) {
+        const [x0, y0] = tf.toCanvas(arc.from[0], arc.from[2]);
+        const [x1, y1] = tf.toCanvas(arc.to[0], arc.to[2]);
+        const mx = 0.5 * (x0 + x1);
+        const my = 0.5 * (y0 + y1) - 18;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 226, 118, 0.65)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mx, my, x1, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Active golden Thermal Updraft Sky-Rings
+      for (const tr of state.transform.thermalRings) {
+        if (!tr.active) continue;
+        const [tx, ty] = tf.toCanvas(tr.x, tr.z);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 214, 96, 0.9)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(tx, ty, 5.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // Sea Buoy Sprint Gates across Sapphire Bay
+      for (const bg of state.transform.buoyGates) {
+        const [bx, by] = tf.toCanvas(bg.x, bg.z);
+        ctx.fillStyle = '#ff6b57';
+        ctx.strokeStyle = '#fff2c2';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(bx, by, 3.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
 
     // Active Route Path (crisp double-stroked dashed gold/cyan path)
     if (state.quest.route && state.quest.route.samples.length > 1) {

@@ -173,16 +173,17 @@ export class HudController {
   }
 
   updateMapSidebar(state) {
-    const sig = `${state.quest.totalBeaconsLit}:${state.quest.totalRelics}:${state.quest.trackedLandmarkId}:${state.quest.customPin ? 1 : 0}:${state.quest.discoveredLandmarks.size}`;
+    const bridgesLit = state.transform ? state.transform.bridges.filter((b) => b.unlocked).length : 0;
+    const sig = `${state.quest.totalBeaconsLit}:${state.quest.totalRelics}:${bridgesLit}:${state.quest.trackedLandmarkId}:${state.quest.customPin ? 1 : 0}`;
     if (sig === this.lastSidebarSignature) return;
     this.lastSidebarSignature = sig;
 
     const target = getActiveTarget(state.quest);
     const routeLen = state.quest.route ? Math.round(state.quest.route.totalLength) : 0;
     this.el.mapBeaconsStat.textContent = `Beacons ${state.quest.totalBeaconsLit} / ${state.quest.beacons.length}`;
-    this.el.mapRelicsStat.textContent = `Sun-Relics ${state.quest.totalRelics} / ${state.quest.relics.length}`;
-    this.el.mapRegionsStat.textContent = `Landmarks ${state.quest.discoveredLandmarks.size} / ${LANDMARKS.length}`;
-    this.el.mapRouteInfo.textContent = `Plotted road & coastal route to ${target.name} (${routeLen}m via trail network). Click any landmark below to set destination.`;
+    this.el.mapRelicsStat.textContent = `Sunshards ${state.quest.totalRelics} / ${state.quest.relics.length}`;
+    this.el.mapRegionsStat.textContent = `Prism Bridges ${bridgesLit} / ${state.transform ? state.transform.bridges.length : 2}`;
+    this.el.mapRouteInfo.textContent = `Plotted road & coastal route to ${target.name} (${routeLen}m). Kindled beacons raise Prism Bridges & Sky-Arcs.`;
 
     this.el.mapLandmarkList.innerHTML = '';
     for (const lm of LANDMARKS) {
@@ -205,7 +206,7 @@ export class HudController {
   }
 
   update(state, camYaw) {
-    const atm = sampleAtmosphere(state.timeOfDay);
+    const atm = sampleAtmosphere(state.timeOfDay, state.transform ? state.transform.awakening : 0);
     const px = state.actors.player.x;
     const pz = state.actors.player.z;
     const target = getActiveTarget(state.quest);
@@ -215,14 +216,14 @@ export class HudController {
     this.el.regionName.textContent = state.quest.currentRegion.toUpperCase();
     this.el.clockPill.textContent = `${formatClock(state.timeOfDay)} · ${atm.label}`;
     this.el.beaconCount.textContent = `${state.quest.totalBeaconsLit} / ${state.quest.beacons.length}`;
-    this.el.questHeading.textContent = state.quest.allComplete ? 'All Solstice Beacons Kindled' : 'Rekindle the Solstice Beacons';
+    this.el.questHeading.textContent = state.quest.allComplete ? 'Solstice Awakening Restored' : 'Rekindle the Solstice Beacons';
     this.el.questDetail.textContent = state.quest.customPin
       ? `Following custom map pin · ${routeDist}m ${dir}`
       : state.quest.allComplete
-        ? 'Explore freely across the archipelago to chart all 18 Sun-Relics.'
+        ? 'All Prism Bridges & Sky-Arcs active. Soar Thermal Rings & collect 24 Sunshards.'
         : `Follow the route to ${target.name} · ${routeDist}m ${dir}`;
 
-    this.el.relicCounter.textContent = `✦ Relics ${state.quest.totalRelics} / ${state.quest.relics.length}`;
+    this.el.relicCounter.textContent = `✦ Shards ${state.quest.totalRelics} / ${state.quest.relics.length}`;
     this.el.distanceChip.textContent = `Route ${routeDist}m`;
 
     const mode = state.actors.mode;

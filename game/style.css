@@ -649,74 +649,62 @@ html, body {
 .leg-dot.rover { background: #ff9d42; }
 .leg-dot.skiff { background: #4fe3d4; }
 .leg-dot.lit { background: #ffe57f; box-shadow: 0 0 6px #ffe57f; }
-.leg-dot.unlit { background: #ef6351; }
-.leg-dot.route { background: #f5c96b; border-radius: 2px; height: 4px; width: 12px; }
+.leg-dot.prism { background: #5cf7f2; border-radius: 2px; height: 4px; width: 12px; }
+.leg-dot.thermal { background: transparent; border: 2px solid #ffd660; }
 
-/* Subtle Non-Blocking Launch Card */
+/* Zero-friction 1-line minimalist launch ribbon */
 .title-overlay {
   position: fixed;
-  left: 24px;
-  bottom: 62px;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
   z-index: 25;
   pointer-events: auto;
 }
 
-.title-card {
-  width: 440px;
-  padding: 18px 22px;
-  border-radius: 14px;
-  background: rgba(12, 20, 32, 0.84);
-  border: 1.5px solid rgba(244, 206, 132, 0.5);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
-  backdrop-filter: blur(10px);
-}
-
-.title-kicker {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--gold);
-}
-
-.title-logo {
-  margin: 4px 0 8px;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  letter-spacing: 0.08em;
-  color: #fffbf2;
-}
-
-.title-sub {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.48;
-  color: #d9e4ee;
-}
-
-.title-actions {
+.title-ribbon {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 9px 14px 9px 18px;
+  border-radius: 999px;
+  background: rgba(12, 20, 32, 0.82);
+  border: 1.5px solid rgba(244, 206, 132, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.title-logo-mini {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fffaf0;
+}
+
+.title-sep {
+  color: var(--gold);
+  opacity: 0.7;
+}
+
+.title-sub-mini {
+  font-size: 12.5px;
+  color: #e2ecf5;
 }
 
 .start-btn {
-  padding: 9px 18px;
-  border-radius: 8px;
+  padding: 6px 15px;
+  border-radius: 999px;
   border: none;
   background: linear-gradient(135deg, #f8d47c, #eb9846);
   color: #161f2b;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(235, 152, 70, 0.35);
+  box-shadow: 0 4px 14px rgba(235, 152, 70, 0.35);
 }
 
 .start-btn:hover {
-  filter: brightness(1.07);
-}
-
-.title-hint {
-  font-size: 11px;
-  line-height: 1.35;
-  color: var(--ink-muted);
+  filter: brightness(1.08);
 }

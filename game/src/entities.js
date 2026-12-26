@@ -42,14 +42,26 @@ export function createTravelerMeshes() {
   arm.addBox(0, -0.3, 0, 0.2, 0.62, 0.2, cream);
   arm.addSphere(0, -0.64, 0, 0.11, 4, 6, skin);
 
-  // Deployable Wind-Glider Wing (canvas & bamboo arch)
+  // Sculpted sweeping avian Wind-Glider Wing (curved gull-wing canvas, crimson sun-bands, brass spars & grip bar)
   const glider = new MeshBuilder();
-  glider.addTiltedBox(-1.15, 0, 0, 2.35, 0.08, 1.25, cream, 0, 0, -0.14);
-  glider.addTiltedBox(1.15, 0, 0, 2.35, 0.08, 1.25, cream, 0, 0, 0.14);
-  glider.addTiltedBox(-1.95, 0.12, 0, 0.72, 0.09, 1.26, vermilion, 0, 0, -0.14);
-  glider.addTiltedBox(1.95, 0.12, 0, 0.72, 0.09, 1.26, vermilion, 0, 0, 0.14);
-  glider.addBox(0, -0.1, 0, 4.4, 0.1, 0.12, brass);
-  glider.addBox(0, -0.42, 0.18, 0.1, 0.65, 0.1, leather);
+  const gold = [0.94, 0.74, 0.3];
+  const teal = [0.16, 0.56, 0.6];
+  // Inner swept wing panels
+  glider.addTiltedBox(-1.15, 0.06, -0.05, 2.35, 0.08, 1.48, cream, 0.14, 0.04, -0.1);
+  glider.addTiltedBox(1.15, 0.06, -0.05, 2.35, 0.08, 1.48, cream, -0.14, 0.04, 0.1);
+  // Swept outer crimson-and-gold falcon wingtips
+  glider.addTiltedBox(-2.65, 0.2, -0.45, 1.25, 0.07, 1.15, vermilion, 0.32, 0.05, -0.2);
+  glider.addTiltedBox(2.65, 0.2, -0.45, 1.25, 0.07, 1.15, vermilion, -0.32, 0.05, 0.2);
+  glider.addTiltedBox(-1.95, 0.12, -0.22, 0.42, 0.09, 1.38, gold, 0.22, 0.04, -0.14);
+  glider.addTiltedBox(1.95, 0.12, -0.22, 0.42, 0.09, 1.38, gold, -0.22, 0.04, 0.14);
+  // Central aerodynamic spine & trailing tail vane
+  glider.addBox(0, 0.02, -0.25, 0.45, 0.12, 1.95, teal);
+  glider.addBox(0, 0.04, -1.25, 1.25, 0.06, 0.48, vermilion);
+  // Brass cross-spars & leather twin handgrip struts
+  glider.addBox(0, -0.08, 0.08, 5.4, 0.09, 0.1, brass);
+  glider.addTiltedBox(-0.42, -0.42, 0.16, 0.08, 0.72, 0.08, leather, 0, 0, 0.22);
+  glider.addTiltedBox(0.42, -0.42, 0.16, 0.08, 0.72, 0.08, leather, 0, 0, -0.22);
+  glider.addBox(0, -0.74, 0.16, 0.96, 0.08, 0.08, brass);
 
   return {
     body: body.build(),
@@ -291,6 +303,7 @@ export function createInitialActors() {
       stamina: PLAYER_CFG.maxStamina,
       stridePhase: 0,
       speed: 0,
+      glideBoost: 0,
     },
     rover: {
       x: rx, y: ry, z: rz,
@@ -340,8 +353,9 @@ export function stepActors(actors, input, camYaw, dt, emitParticle) {
     player.swimming = inWater;
 
     const sprinting = input.sprint && player.stamina > 4 && (moveF !== 0 || moveR !== 0) && !inWater;
+    if (player.glideBoost > 0) player.glideBoost = Math.max(0, player.glideBoost - dt);
     const maxSpd = player.gliding
-      ? PLAYER_CFG.glideSpeed
+      ? PLAYER_CFG.glideSpeed + (player.glideBoost > 0 ? 14.5 : 0)
       : inWater
         ? PLAYER_CFG.swimSpeed
         : sprinting
@@ -374,9 +388,28 @@ export function stepActors(actors, input, camYaw, dt, emitParticle) {
       player.vy = 0;
       player.grounded = false;
     } else if (player.gliding) {
-      player.vy = lerp(player.vy, PLAYER_CFG.glideFall, 6 * dt);
-      player.stamina = Math.max(0, player.stamina - 12 * dt);
+      const targetFall = player.glideBoost > 0 ? 1.8 : PLAYER_CFG.glideFall;
+      player.vy = lerp(player.vy, targetFall, 4.5 * dt);
+      player.stamina = Math.max(0, player.stamina - (player.glideBoost > 0 ? 3 : 10) * dt);
       if (player.stamina <= 1) player.gliding = false;
+      // Luminous wind-glider wingtip vapor trails & thermal boost gold sparks!
+      if (emitParticle && Math.random() < 0.75) {
+        const c = Math.cos(player.yaw), s = Math.sin(player.yaw);
+        for (const side of [-2.95, 2.95]) {
+          emitParticle(
+            player.x + side * c - s * 0.5,
+            player.y + 2.85,
+            player.z - side * s - c * 0.5,
+            -s * 2.5,
+            0.25,
+            -c * 2.5,
+            player.glideBoost > 0 ? [1.0, 0.88, 0.44] : [0.94, 0.98, 1.0],
+            player.glideBoost > 0 ? 0.44 : 0.3,
+            0.52,
+            true,
+          );
+        }
+      }
     } else {
       player.vy -= WORLD.gravity * dt;
     }

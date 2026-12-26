@@ -73,6 +73,7 @@ uniform vec3 uSunColor;
 uniform vec3 uSkyZenith;
 uniform vec3 uSkyHorizon;
 uniform float uTime;
+uniform float uAurora;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(234.34, 435.345));
@@ -126,6 +127,21 @@ void main() {
 
   // Soft warm horizon bloom
   sky += sunLin * horizonGlow * 0.16;
+
+  // Shimmering Solstice Awakening Aurora Borealis curtains dancing across the upper twilight sky!
+  if (uAurora > 0.02 && dir.y > 0.04) {
+    vec2 aUv = dir.xz / (dir.y + 0.22);
+    float waveA = sin(aUv.x * 2.4 + uTime * 0.25 + noise2(aUv * 1.3) * 3.6);
+    float waveB = sin(aUv.x * 3.8 - aUv.y * 1.4 - uTime * 0.18 + noise2(aUv * 2.1) * 2.8);
+    float curtain = smoothstep(0.12, 0.84, (waveA * 0.5 + 0.5) * (waveB * 0.5 + 0.5));
+    float heightBand = smoothstep(0.04, 0.22, dir.y) * (1.0 - smoothstep(0.42, 0.86, dir.y));
+    float shimmer = 0.72 + 0.28 * sin(aUv.x * 12.0 + uTime * 1.2);
+    vec3 aurTeal = vec3(0.08, 0.96, 0.78);
+    vec3 aurViolet = vec3(0.46, 0.34, 0.98);
+    vec3 aurGold = vec3(1.0, 0.82, 0.36);
+    vec3 aurCol = mix(aurTeal, mix(aurGold, aurViolet, 0.45), smoothstep(0.12, 0.38, dir.y));
+    sky += aurCol * curtain * heightBand * shimmer * uAurora * 1.25;
+  }
 
   // Painted volumetric-style cumulus clouds on upper dome
   if (dir.y > 0.025) {

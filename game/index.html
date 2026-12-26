@@ -24,7 +24,7 @@
       </h1>
       <p id="quest-detail" class="quest-detail">Follow the coastal route to Solstice Lighthouse · 310m E</p>
       <div class="quest-stats">
-        <span id="relic-counter" class="stat-chip">✦ Relics 0 / 18</span>
+        <span id="relic-counter" class="stat-chip">✦ Shards 0 / 24</span>
         <span id="mode-chip" class="stat-chip mode-foot">On Foot</span>
         <span id="distance-chip" class="stat-chip">Route 310m</span>
       </div>
@@ -93,8 +93,8 @@
         </div>
         <div class="map-header-stats">
           <span id="map-beacons-stat" class="map-pill gold">Beacons 0 / 5</span>
-          <span id="map-relics-stat" class="map-pill">Sun-Relics 0 / 18</span>
-          <span id="map-regions-stat" class="map-pill">Landmarks 1 / 6</span>
+          <span id="map-relics-stat" class="map-pill">Sunshards 0 / 24</span>
+          <span id="map-regions-stat" class="map-pill">Prism Bridges 0 / 2</span>
           <button id="map-close-btn" class="map-btn" type="button">Close [M]</button>
         </div>
       </header>
@@ -123,8 +123,8 @@
               <span><i class="leg-dot rover"></i> Zephyr Rover</span>
               <span><i class="leg-dot skiff"></i> Tide Skiff</span>
               <span><i class="leg-dot lit"></i> Kindled Beacon</span>
-              <span><i class="leg-dot unlit"></i> Unlit Beacon</span>
-              <span><i class="leg-dot route"></i> Plotted Route</span>
+              <span><i class="leg-dot prism"></i> Prism Bridge</span>
+              <span><i class="leg-dot thermal"></i> Thermal Ring</span>
             </div>
           </div>
         </aside>
@@ -132,16 +132,13 @@
     </div>
   </div>
 
-  <!-- Non-blocking Intro Launch Ribbon (dismissed on click/key) -->
+  <!-- Zero-friction 1-line minimalist launch ribbon (never blocks the sunlit headland vista) -->
   <div id="title-overlay" class="title-overlay">
-    <div class="title-card">
-      <div class="title-kicker">OPEN-WORLD 3D EXPEDITION</div>
-      <h1 class="title-logo">SOLSTICE REACH</h1>
-      <p class="title-sub">Cross sunlit highlands, ancient viaducts, and turquoise coves on foot, by Zephyr Rover, Tide Skiff, and wind-glider to rekindle five ancient solar beacons.</p>
-      <div class="title-actions">
-        <button id="start-btn" class="start-btn" type="button">Begin Expedition</button>
-        <span class="title-hint">Drag mouse or lock pointer to look · WASD to move · E for vehicles</span>
-      </div>
+    <div class="title-ribbon">
+      <span class="title-logo-mini">SOLSTICE REACH</span>
+      <span class="title-sep">·</span>
+      <span class="title-sub-mini">Kindle 5 beacons to raise Prism Bridges &amp; Sky-Arcs</span>
+      <button id="start-btn" class="start-btn" type="button">Explore Now</button>
     </div>
   </div>
 

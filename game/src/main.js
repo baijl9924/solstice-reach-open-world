@@ -1,7 +1,14 @@
 // Solstice Reach entry bootstrap: initializes terrain, landmarks, foliage, actors, renderer, audio, HUD, and game loop.
 
 import { LANDMARKS, WORLD } from './config.js';
-import { buildTerrainGeometry, buildWaterGeometry, surfaceHeightAt } from './terrain.js';
+import { buildTerrainGeometry, buildWaterGeometry, registerTransformQuery, surfaceHeightAt } from './terrain.js';
+import {
+  createTransformState,
+  prismBridgeHeightAt,
+  syncTransformations,
+  updateTransformations,
+} from './transformation.js';
+import { createWildlife } from './wildlife.js';
 import { buildAllLandmarks } from './landmarks.js';
 import {
   createInitialActors,
@@ -27,6 +34,9 @@ function boot() {
   const water = buildWaterGeometry();
   const landmarks = buildAllLandmarks();
   const foliage = buildFoliageSets();
+  const wildlife = createWildlife(WORLD.seed + 31);
+  const transform = createTransformState();
+  registerTransformQuery((x, z) => prismBridgeHeightAt(transform, x, z));
   const traveler = createTravelerMeshes();
   const rover = createRoverMeshes();
   const skiff = createSkiffMesh();
@@ -36,6 +46,8 @@ function boot() {
     water,
     landmarks,
     foliage,
+    wildlife,
+    prismBridges: transform.bridges,
     traveler,
     rover,
     skiff,
@@ -49,12 +61,14 @@ function boot() {
   const state = {
     actors,
     quest,
+    transform,
     timeOfDay: 0.365, // Crisp Morning Gold start
     timeSpeed: 0.0022,
     mapOpen: false,
     titleVisible: true,
     elapsed: 0,
   };
+  syncTransformations(state.transform, state.quest.beacons, true);
 
   const emitParticle = (...args) => renderer.emitParticle(...args);
 
@@ -73,7 +87,7 @@ function boot() {
 
     const act = prompt.action;
     if (act.type === 'beacon') {
-      igniteBeacon(state.quest, act.beacon, emitParticle, audio);
+      igniteBeacon(state.quest, act.beacon, emitParticle, audio, state.transform);
     } else if (act.type === 'boardRover') {
       state.actors.mode = 'rover';
       triggerBanner(state.quest, 'VEHICLE BOARDED', 'ZEPHYR ROVER', 2.0);
@@ -216,7 +230,8 @@ function boot() {
         accum += dt;
         while (accum >= WORLD.fixedStep) {
           stepActors(state.actors, snap, renderer.camera.yaw, WORLD.fixedStep, emitParticle);
-          updateQuests(state.quest, state.actors, WORLD.fixedStep, emitParticle, audio);
+          updateTransformations(state.transform, state.quest.beacons, WORLD.fixedStep);
+          updateQuests(state.quest, state.actors, WORLD.fixedStep, emitParticle, audio, state.transform);
           renderer.updateParticles(WORLD.fixedStep);
           accum -= WORLD.fixedStep;
         }
